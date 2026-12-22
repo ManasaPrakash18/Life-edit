@@ -161,157 +161,125 @@ export function LifeWorldPage() {
             ? { level: 2, name: 'Fresh Sprout', height: 58 }
             : { level: 1, name: 'Warm Seed', height: 38 };
 
-  // Winding 2027 Achievement Trail Map (all real data, zero invented progress!)
-  const achievements: AchievementNode[] = [
-    {
+  // Dynamic 2027 Achievement Map: ONLY shows achievements you actually unlocked or added!
+  const earnedAchievements: AchievementNode[] = [
+    completedTasks >= 1 && {
       id: 'ach-first-step',
-      quarter: 'Q1',
-      monthHint: 'Jan',
+      quarter: 'Q1' as const,
+      monthHint: 'Task',
       title: 'First Steps',
-      requirement: 'Complete your first meaningful task.',
-      progressLabel: `${completedTasks}/1 task`,
-      unlocked: completedTasks >= 1,
+      requirement: 'Completed your first meaningful task.',
+      progressLabel: `${completedTasks} task done`,
+      unlocked: true,
       route: '/tasks',
       x: 110,
       y: 120,
-      tone: 'cream',
+      tone: 'cream' as const,
       fill: '#EAE3D6',
     },
-    {
+    dsaAttempted >= 1 && {
       id: 'ach-code-explorer',
-      quarter: 'Q1',
-      monthHint: 'Feb',
+      quarter: 'Q1' as const,
+      monthHint: 'DSA',
       title: 'Code Explorer',
-      requirement: 'Submit your first Daily DSA Log reflection.',
-      progressLabel: `${dsaAttempted}/1 reflection`,
-      unlocked: dsaAttempted >= 1,
+      requirement: 'Submitted your first Daily DSA Log reflection.',
+      progressLabel: `${dsaAttempted} reflection`,
+      unlocked: true,
       route: '/career',
       x: 280,
       y: 78,
-      tone: 'lavender',
+      tone: 'lavender' as const,
       fill: '#D5E5E0',
     },
-    {
+    habitCheckIns >= 5 && {
       id: 'ach-consistency',
-      quarter: 'Q1',
-      monthHint: 'Mar',
+      quarter: 'Q1' as const,
+      monthHint: 'Habits',
       title: 'Gentle Rhythm',
-      requirement: 'Log 5 habit check-ins (no streak pressure!).',
-      progressLabel: `${habitCheckIns}/5 check-ins`,
-      unlocked: habitCheckIns >= 5,
+      requirement: 'Logged 5+ habit check-ins.',
+      progressLabel: `${habitCheckIns} check-ins`,
+      unlocked: true,
       route: '/habits',
       x: 470,
       y: 132,
-      tone: 'mint',
+      tone: 'mint' as const,
       fill: '#CFE9D7',
     },
-    {
+    focusMinutes >= 60 && {
       id: 'ach-focus',
-      quarter: 'Q2',
-      monthHint: 'Apr',
+      quarter: 'Q2' as const,
+      monthHint: 'Focus',
       title: 'Deep Focus',
-      requirement: 'Complete 60+ total minutes in Focus Room.',
-      progressLabel: `${focusMinutes}/60 min`,
-      unlocked: focusMinutes >= 60,
+      requirement: 'Completed 60+ minutes in Focus Room.',
+      progressLabel: `${focusMinutes} min`,
+      unlocked: true,
       route: '/focus',
       x: 660,
       y: 80,
-      tone: 'sky',
+      tone: 'sky' as const,
       fill: '#D8EBF4',
     },
-    {
+    publishedContent >= 1 && {
       id: 'ach-creative',
-      quarter: 'Q2',
-      monthHint: 'May',
+      quarter: 'Q2' as const,
+      monthHint: 'Content',
       title: 'Creative Spark',
-      requirement: 'Publish your first Instagram or YouTube piece.',
-      progressLabel: `${publishedContent}/1 published`,
-      unlocked: publishedContent >= 1,
+      requirement: 'Published your first Instagram or YouTube piece.',
+      progressLabel: `${publishedContent} published`,
+      unlocked: true,
       route: '/content',
       x: 845,
       y: 140,
-      tone: 'pink',
+      tone: 'pink' as const,
       fill: '#F4D8DC',
     },
-    {
+    savingsTotal >= 10000 && {
       id: 'ach-money',
-      quarter: 'Q2',
-      monthHint: 'Jun',
+      quarter: 'Q2' as const,
+      monthHint: 'Finance',
       title: 'Money Mindset',
-      requirement: 'Save your first ₹10,000 toward your 2027 target.',
-      progressLabel: `₹${savingsTotal.toLocaleString('en-IN')} / ₹10,000`,
-      unlocked: savingsTotal >= 10000,
+      requirement: 'Saved ₹10,000+ toward your 2027 goal.',
+      progressLabel: `₹${savingsTotal.toLocaleString('en-IN')} saved`,
+      unlocked: true,
       route: '/finance',
       x: 780,
       y: 300,
-      tone: 'sky',
+      tone: 'sky' as const,
       fill: '#D8EBF4',
     },
-    {
+    completedBucket >= 1 && {
       id: 'ach-adventure',
-      quarter: 'Q3',
-      monthHint: 'Aug',
+      quarter: 'Q3' as const,
+      monthHint: 'Bucket',
       title: 'Adventure Begins',
-      requirement: 'Complete your first bucket-list experience.',
-      progressLabel: `${completedBucket}/1 completed`,
-      unlocked: completedBucket >= 1,
+      requirement: 'Completed a bucket-list experience.',
+      progressLabel: `${completedBucket} completed`,
+      unlocked: true,
       route: '/bucket',
       x: 560,
       y: 342,
-      tone: 'peach',
+      tone: 'peach' as const,
       fill: '#F4DFC9',
     },
-    {
-      id: 'ach-boundary',
-      quarter: 'Q3',
-      monthHint: 'Sep',
-      title: 'Quiet Boundary',
-      requirement: 'Save a boundary moment in your 2027 Yearbook.',
-      progressLabel: `${boundaryMemories}/1 saved`,
-      unlocked: boundaryMemories >= 1,
+    ...memories.map((m, i) => ({
+      id: m.id,
+      quarter: 'Q1' as const,
+      monthHint: m.date.slice(5),
+      title: m.title.slice(0, 18),
+      requirement: m.note || YEARBOOK_CAT_META[m.category].label,
+      progressLabel: m.date,
+      unlocked: true,
       route: '/world',
-      x: 340,
-      y: 288,
-      tone: 'pink',
-      fill: '#F4D8DC',
-    },
-    {
-      id: 'ach-trailblazer',
-      quarter: 'Q4',
-      monthHint: 'Dec',
-      title: '2027 Trailblazer',
-      requirement: 'Unlock 5+ milestones across your year.',
-      progressLabel: `${[
-        completedTasks >= 1,
-        dsaAttempted >= 1,
-        habitCheckIns >= 5,
-        focusMinutes >= 60,
-        publishedContent >= 1,
-        savingsTotal >= 10000,
-        completedBucket >= 1,
-        boundaryMemories >= 1,
-      ].filter(Boolean).length}/5 milestones`,
-      unlocked:
-        [
-          completedTasks >= 1,
-          dsaAttempted >= 1,
-          habitCheckIns >= 5,
-          focusMinutes >= 60,
-          publishedContent >= 1,
-          savingsTotal >= 10000,
-          completedBucket >= 1,
-          boundaryMemories >= 1,
-        ].filter(Boolean).length >= 5,
-      route: '/goals',
-      x: 135,
-      y: 332,
-      tone: 'mint',
-      fill: '#CFE9D7',
-    },
-  ];
+      x: 130 + ((i * 170) % 720),
+      y: i % 2 === 0 ? 190 : 275,
+      tone: YEARBOOK_CAT_META[m.category].tone,
+      fill: '#F4DFC9',
+    })),
+  ].filter(Boolean) as AchievementNode[];
 
-  const unlockedCount = achievements.filter((a) => a.unlocked).length;
-  const activeAch = achievements.find((a) => a.id === selectedAchId) ?? achievements[0];
+  const achievements = earnedAchievements;
+  const unlockedCount = achievements.length;
+  const activeAch = achievements.find((a) => a.id === selectedAchId) ?? achievements[0] ?? null;
 
   const handleAddMemory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -392,131 +360,102 @@ export function LifeWorldPage() {
       {/* ======================== 1. 2027 ACHIEVEMENT TRAIL MAP ======================== */}
       {tab === 'map' && (
         <div className="space-y-4">
-          <Card className="tone-cream p-3 sm:p-5 overflow-x-auto soft-scrollbar">
-            <svg
-              viewBox="0 0 960 420"
-              className="w-full min-w-[680px] h-auto select-none"
-              role="img"
-              aria-label="2027 winding achievement trail map"
-            >
-              {/* Soft quarter lane bands */}
-              <rect x="20" y="20" width="920" height="380" rx="26" fill="#F2ECE0" stroke="#332E29" strokeWidth="2" />
-              <text x="52" y="48" fontSize="11" fontWeight="800" fill="#5A5248">
-                Q1 · BUILD THE FOUNDATION
-              </text>
-              <text x="640" y="48" fontSize="11" fontWeight="800" fill="#5A5248">
-                Q2 · SKILLS &amp; MOMENTUM
-              </text>
-              <text x="52" y="388" fontSize="11" fontWeight="800" fill="#5A5248">
-                Q4 · YEAR OF BECOMING
-              </text>
-              <text x="595" y="388" fontSize="11" fontWeight="800" fill="#5A5248">
-                Q3 · EXECUTE &amp; EXPAND
-              </text>
-
-              {/* Dashed vintage trail connecting all 2027 achievements */}
-              <path
-                d={trailPath}
-                fill="none"
-                stroke="#332E29"
-                strokeOpacity="0.32"
-                strokeWidth="4"
-                strokeDasharray="10 9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-
-              {/* Milestone Pins */}
-              {achievements.map((ach, idx) => {
-                const isSel = selectedAchId === ach.id;
-                return (
-                  <g
-                    key={ach.id}
-                    transform={`translate(${ach.x}, ${ach.y})`}
-                    onClick={() => setSelectedAchId(ach.id)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <rect
-                      x={-68}
-                      y={-32}
-                      width={136}
-                      height={64}
-                      rx={16}
-                      fill={ach.unlocked ? ach.fill : '#E6DFD1'}
-                      stroke="#332E29"
-                      strokeWidth={isSel ? 3.5 : ach.unlocked ? 2.5 : 1.8}
-                      strokeDasharray={ach.unlocked ? undefined : '5 4'}
-                    />
-                    {/* Corner checkmark or step number */}
-                    <circle
-                      cx={50}
-                      cy={-16}
-                      r={10}
-                      fill={ach.unlocked ? '#1E6B68' : '#F7F3EA'}
-                      stroke="#332E29"
-                      strokeWidth="1.5"
-                    />
-                    <text
-                      x={50}
-                      y={-12}
-                      textAnchor="middle"
-                      fontSize="9.5"
-                      fontWeight="900"
-                      fill={ach.unlocked ? '#FFFFFF' : '#332E29'}
-                    >
-                      {ach.unlocked ? '✓' : idx + 1}
-                    </text>
-
-                    <text x={-54} y={-12} fontSize="10" fontWeight="800" fill="#5A5248">
-                      {ach.quarter} · {ach.monthHint}
-                    </text>
-                    <text x={0} y={8} textAnchor="middle" fontSize="12" fontWeight="800" fill="#332E29">
-                      {ach.title}
-                    </text>
-                    <text x={0} y={24} textAnchor="middle" fontSize="10" fontWeight="700" fill="#5A5248">
-                      {ach.progressLabel}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </Card>
-
-          <Card
-            className={cn(
-              'p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2 border-[var(--ink)]',
-              `tone-${activeAch.tone}`,
-            )}
-          >
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="cream">
-                  {activeAch.quarter} · {activeAch.monthHint}
-                </Badge>
-                {activeAch.unlocked ? (
-                  <Badge tone="mint">
-                    <CheckCircle2 className="w-3 h-3" /> Unlocked
-                  </Badge>
-                ) : (
-                  <Badge tone="neutral">In Progress</Badge>
-                )}
-              </div>
-              <h2 className="text-lg font-extrabold">{activeAch.title}</h2>
-              <p className="text-xs text-[var(--text-secondary)]">{activeAch.requirement}</p>
-              <p className="text-xs font-extrabold">{activeAch.progressLabel}</p>
-            </div>
-            {activeAch.route !== '/world' ? (
-              <Link to={activeAch.route}>
-                <Button>
-                  Go to Space <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-            ) : (
-              <Button onClick={() => setTab('yearbook')}>
-                Add Boundary Memory <ArrowRight className="w-4 h-4" />
+          {achievements.length === 0 ? (
+            <Card className="tone-cream p-8 text-center space-y-3">
+              <Award className="w-8 h-8 mx-auto text-[var(--primary)]" />
+              <h2 className="text-lg font-extrabold">Your 2027 Achievement Map Starts Empty</h2>
+              <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+                No pre-made pins here — nodes appear on your map automatically as you complete
+                tasks, DSA reflections, habits, savings milestones, or add your own memories!
+              </p>
+              <Button size="sm" onClick={() => setTab('yearbook')}>
+                <Plus className="w-3.5 h-3.5" /> Add Your First Achievement / Memory
               </Button>
-            )}
-          </Card>
+            </Card>
+          ) : (
+            <>
+              <Card className="tone-cream p-3 sm:p-5 overflow-x-auto soft-scrollbar">
+                <svg
+                  viewBox="0 0 960 420"
+                  className="w-full min-w-[680px] h-auto select-none"
+                  role="img"
+                  aria-label="2027 dynamic achievement trail map"
+                >
+                  <rect x="20" y="20" width="920" height="380" rx="26" fill="#F2ECE0" stroke="#332E29" strokeWidth="2" />
+                  <path
+                    d={trailPath}
+                    fill="none"
+                    stroke="#332E29"
+                    strokeOpacity="0.32"
+                    strokeWidth="4"
+                    strokeDasharray="10 9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  {achievements.map((ach, idx) => {
+                    const isSel = activeAch?.id === ach.id;
+                    return (
+                      <g
+                        key={ach.id}
+                        transform={`translate(${ach.x}, ${ach.y})`}
+                        onClick={() => setSelectedAchId(ach.id)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <rect
+                          x={-68}
+                          y={-32}
+                          width={136}
+                          height={64}
+                          rx={16}
+                          fill={ach.fill}
+                          stroke="#332E29"
+                          strokeWidth={isSel ? 3.5 : 2.5}
+                        />
+                        <circle cx={50} cy={-16} r={10} fill="#1E6B68" stroke="#332E29" strokeWidth="1.5" />
+                        <text x={50} y={-12} textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#FFFFFF">
+                          {idx + 1}
+                        </text>
+                        <text x={-54} y={-12} fontSize="10" fontWeight="800" fill="#5A5248">
+                          {ach.monthHint}
+                        </text>
+                        <text x={0} y={8} textAnchor="middle" fontSize="12" fontWeight="800" fill="#332E29">
+                          {ach.title}
+                        </text>
+                        <text x={0} y={24} textAnchor="middle" fontSize="10" fontWeight="700" fill="#5A5248">
+                          {ach.progressLabel}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </Card>
+
+              {activeAch && (
+                <Card
+                  className={cn(
+                    'p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2 border-[var(--ink)]',
+                    `tone-${activeAch.tone}`,
+                  )}
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="cream">{activeAch.monthHint}</Badge>
+                      <Badge tone="mint">
+                        <CheckCircle2 className="w-3 h-3" /> Unlocked
+                      </Badge>
+                    </div>
+                    <h2 className="text-lg font-extrabold">{activeAch.title}</h2>
+                    <p className="text-xs text-[var(--text-secondary)]">{activeAch.requirement}</p>
+                  </div>
+                  <Link to={activeAch.route}>
+                    <Button>
+                      Go to Space <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </Link>
+                </Card>
+              )}
+            </>
+          )}
         </div>
       )}
 

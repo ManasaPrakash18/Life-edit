@@ -49,6 +49,12 @@ function formatHourLabel(hour24: number): string {
   return `${h12}:00 ${period}`;
 }
 
+function formatDdMm(isoDate: string): string {
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}-${parts[1]}`;
+}
+
 export function CalendarPage() {
   const events = useLifeEditStore((s) => s.calendarEvents);
   const tasks = useLifeEditStore((s) => s.tasks);
@@ -420,7 +426,7 @@ export function CalendarPage() {
             <div className="inline-flex flex-wrap rounded-xl border-2 border-[var(--ink)] bg-[var(--bg-surface)] p-0.5 max-w-full">
               {(
                 [
-                  { id: 'blocks', label: '24h Blocks' },
+                  { id: 'blocks', label: 'Day' },
                   { id: 'week', label: 'Week' },
                   { id: 'month', label: 'Month' },
                   { id: 'agenda', label: 'Agenda' },
@@ -564,7 +570,7 @@ export function CalendarPage() {
                 <ChevronLeft className="w-4 h-4" />
               </Button>
               <span className="text-sm font-extrabold tabular-nums px-2">
-                {selectedDate} {selectedDate === todayKey ? '· Today' : ''}
+                {formatDdMm(selectedDate)} {selectedDate === todayKey ? '· Today' : ''}
               </span>
               <Button
                 size="icon"
@@ -701,15 +707,15 @@ export function CalendarPage() {
               <Card
                 key={d}
                 className={cn(
-                  'p-3 space-y-2',
+                  'p-3.5 space-y-2.5 min-h-[240px] flex flex-col',
                   d === todayKey ? 'tone-cream ring-2 ring-[var(--primary)]' : 'tone-sky',
                 )}
               >
-                <p className="text-[11px] font-extrabold tabular-nums">
-                  {d.slice(5)} {d === todayKey ? '· Today' : ''}
+                <p className="text-xs font-extrabold tabular-nums border-b border-[var(--ink)]/20 pb-1.5">
+                  {formatDdMm(d)} {d === todayKey ? '· Today' : ''}
                 </p>
                 {list.length === 0 ? (
-                  <p className="text-[10px] opacity-70">Open</p>
+                  <p className="text-[11px] opacity-70">Open</p>
                 ) : (
                   list.map((evt) => {
                     const tone = evt.category === 'personal' ? 'cream' : CATEGORY_META[evt.category].tone;
@@ -746,7 +752,7 @@ export function CalendarPage() {
                   d === todayKey ? 'tone-cream' : 'bg-[var(--bg-surface)]',
                 )}
               >
-                <p className="text-[10px] font-extrabold tabular-nums">{d.slice(5)}</p>
+                <p className="text-[10px] font-extrabold tabular-nums">{formatDdMm(d)}</p>
                 {list.map((evt) => (
                   <div
                     key={evt.id}

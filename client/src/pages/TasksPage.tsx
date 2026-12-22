@@ -231,9 +231,9 @@ export function TasksPage() {
               key={lvl}
               onClick={() => setEnergyFilter(lvl)}
               className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer capitalize',
+                'px-3 py-1.5 rounded-full text-xs font-extrabold border-2 cursor-pointer capitalize transition',
                 energyFilter === lvl
-                  ? 'bg-primary-gradient text-white border-transparent'
+                  ? 'bg-[var(--primary)] text-[var(--primary-contrast)] border-[var(--ink)] shadow-[var(--shadow-xs)]'
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
               )}
             >

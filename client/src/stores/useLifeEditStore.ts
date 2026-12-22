@@ -190,6 +190,8 @@ interface LifeEditState {
   }) => void;
   deleteHabit: (habitId: string) => void;
   toggleHabitToday: (habitId: string) => void;
+  toggleHabitDate: (habitId: string, dateKey: string) => void;
+  resetXpToZero: () => void;
   toggleHabitPause: (habitId: string) => void;
 
   // Calendar CRUD & Coaching
@@ -816,29 +818,37 @@ export const useLifeEditStore = create<LifeEditState>()(
           set((s) => ({ habits: s.habits.filter((h) => h.id !== habitId) }));
         },
         toggleHabitToday: (habitId) => {
-          const { habits, todayKey } = get();
+          get().toggleHabitDate(habitId, get().todayKey);
+        },
+        toggleHabitDate: (habitId, dateKey) => {
+          const { habits } = get();
           const habit = habits.find((h) => h.id === habitId);
           if (!habit) return;
-          const alreadyDone = habit.completedDates.includes(todayKey);
+          const alreadyDone = habit.completedDates.includes(dateKey);
           set((s) => ({
             habits: s.habits.map((h) =>
               h.id === habitId
                 ? {
                     ...h,
                     completedDates: alreadyDone
-                      ? h.completedDates.filter((d) => d !== todayKey)
-                      : [...h.completedDates, todayKey],
+                      ? h.completedDates.filter((d) => d !== dateKey)
+                      : [...h.completedDates, dateKey],
                   }
                 : h,
             ),
           }));
           if (!alreadyDone) {
+            playPaperClick();
             awardXpAndBadges(
               makePositiveXp(15, 'habit', `Habit: ${habit.title}`),
               ['care-anchor'],
             );
             get().pushToast(`Checked in: ${habit.title} (+15 XP)`, 'mint');
           }
+        },
+        resetXpToZero: () => {
+          set({ xpEvents: [], unlockedBadgeIds: [] });
+          get().pushToast('XP reset to 0 (Lv.1) — fresh start!', 'cream');
         },
         toggleHabitPause: (habitId) => {
           set((s) => ({

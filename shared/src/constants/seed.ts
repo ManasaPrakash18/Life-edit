@@ -707,29 +707,7 @@ export function createInitialCalendarEvents(todayKey: string): CalendarEvent[] {
   ];
 }
 
-export const INITIAL_XP_EVENTS: XpEvent[] = [
-  {
-    id: 'xp-seed-1',
-    amount: 25,
-    sourceType: 'habit',
-    label: 'Honored sleep needs this morning',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'xp-seed-2',
-    amount: 20,
-    sourceType: 'habit',
-    label: 'Had breakfast',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'xp-seed-3',
-    amount: 40,
-    sourceType: 'focus',
-    label: 'Completed a 25-min focus sprint',
-    createdAt: new Date().toISOString(),
-  },
-];
+export const INITIAL_XP_EVENTS: XpEvent[] = [];
 
 export const INITIAL_REWARDS: CustomReward[] = [
   { id: 'rew-1', title: 'Guilt-free chai & crochet break', costXp: 120, isRedeemed: false },

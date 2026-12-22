@@ -29,6 +29,7 @@ export function SettingsPage() {
   const quietHours = useLifeEditStore((s) => s.quietHours);
   const updateQuietHours = useLifeEditStore((s) => s.updateQuietHours);
   const resetPreviewData = useLifeEditStore((s) => s.resetPreviewData);
+  const resetXpToZero = useLifeEditStore((s) => s.resetXpToZero);
   const pushToast = useLifeEditStore((s) => s.pushToast);
 
   const [startTime, setStartTime] = React.useState(coachingConfig.startTime);
@@ -435,14 +436,19 @@ export function SettingsPage() {
       </Card>
 
       {/* 6. Start Fresh */}
-      <Card className="tone-pink flex items-center justify-between gap-4">
+      <Card className="tone-pink flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-extrabold">6. Reset Starter Data</h2>
-          <p className="text-xs opacity-85">Restore the original sample goals, tasks, and plan.</p>
+          <h2 className="text-sm font-extrabold">6. Reset Starter Data &amp; XP</h2>
+          <p className="text-xs opacity-85">Reset XP to 0 (Lv.1) or restore starter tasks &amp; goals.</p>
         </div>
-        <Button variant="secondary" size="sm" onClick={resetPreviewData}>
-          <RotateCcw className="w-3.5 h-3.5" /> Reset
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={resetXpToZero}>
+            Reset XP to 0
+          </Button>
+          <Button variant="secondary" size="sm" onClick={resetPreviewData}>
+            <RotateCcw className="w-3.5 h-3.5" /> Reset All
+          </Button>
+        </div>
       </Card>
 
       {/* Collapsed Advanced Info (keeps page super clean!) */}

@@ -110,9 +110,9 @@ export function GoalsPage() {
         <button
           onClick={() => setSelectedCategory('all')}
           className={cn(
-            'px-3.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition',
+            'px-3.5 py-1.5 rounded-full text-xs font-extrabold border-2 cursor-pointer transition',
             selectedCategory === 'all'
-              ? 'bg-primary-gradient text-white border-transparent'
+              ? 'bg-[var(--primary)] text-[var(--primary-contrast)] border-[var(--ink)] shadow-[var(--shadow-xs)]'
               : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
           )}
         >
