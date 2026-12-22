@@ -1,0 +1,134 @@
+:root {
+  /* Light mode — Cozy Warm Almond Cream (not stark white, not harsh yellow, NO purple) */
+  --bg-canvas: #eee8dc;
+  --bg-surface: #f7f3ea;
+  --bg-surface-muted: #e5ddd0;
+  --bg-sidebar: #eae3d6;
+  --bg-elevated: #f7f3ea;
+
+  /* Soft warm espresso-charcoal outlines */
+  --ink: #332e29;
+  --border-subtle: #3d3731;
+  --border-strong: #2f2a25;
+  --border-hairline: rgba(51, 46, 41, 0.14);
+
+  --text-primary: #26221e;
+  --text-secondary: #524b43;
+  --text-muted: #726a60;
+
+  /* Brand Primary — Calm Deep Teal (zero purple!) */
+  --primary: #1e6b68;
+  --primary-hover: #175451;
+  --primary-soft: #d9e8e4;
+  --primary-contrast: #f7f3ea;
+
+  /* Soft, Eye-Friendly Color-Blocked Card Tones (harmonized with warm almond cream) */
+  /* Mapped from "lavender" slot to calm Sage-Teal so zero purple renders anywhere */
+  --lavender-bg: #d9e8e4;
+  --lavender-fg: #144744;
+  --lavender-border: #332e29;
+  --lavender-solid: #2b827d;
+
+  --pink-bg: #eedad9;
+  --pink-fg: #662e2f;
+  --pink-border: #332e29;
+  --pink-solid: #bd6468;
+
+  --peach-bg: #eddcc9;
+  --peach-fg: #693c1c;
+  --peach-border: #332e29;
+  --peach-solid: #c47645;
+
+  --mint-bg: #d8e7d9;
+  --mint-fg: #214f2d;
+  --mint-border: #332e29;
+  --mint-solid: #448a56;
+
+  --sky-bg: #d8e3ea;
+  --sky-fg: #1f4761;
+  --sky-border: #332e29;
+  --sky-solid: #477fa3;
+
+  /* Warm Latte Cream (cozy, zero yellow glare!) */
+  --cream-bg: #e5dcc9;
+  --cream-fg: #4a4030;
+  --cream-border: #332e29;
+  --cream-solid: #9c8a6c;
+
+  /* Gentle Soft Neo-Brutalist Offset Shadows */
+  --shadow-xs: 2px 2px 0px rgba(51, 46, 41, 0.8);
+  --shadow-sm: 3px 3px 0px rgba(51, 46, 41, 0.8);
+  --shadow-md: 4px 4px 0px rgba(51, 46, 41, 0.8);
+  --shadow-lg: 6px 6px 0px rgba(51, 46, 41, 0.8);
+  --shadow-focus: 0 0 0 3px #d9e8e4, 0 0 0 5px #1e6b68;
+
+  --radius-sm: 0.625rem;
+  --radius-md: 0.9rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.5rem;
+
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.dark {
+  /* Dark mode — Restful Warm Graphite + Soft Teal (ZERO purple, low glare) */
+  --bg-canvas: #1a1c1f;
+  --bg-surface: #23262b;
+  --bg-surface-muted: #2b2f36;
+  --bg-sidebar: #1e2024;
+  --bg-elevated: #282c32;
+
+  --ink: #8e96a0;
+  --border-subtle: #3d424a;
+  --border-strong: #6b727d;
+  --border-hairline: rgba(215, 220, 226, 0.12);
+
+  --text-primary: #eceef0;
+  --text-secondary: #bcc2ca;
+  --text-muted: #8f96a0;
+
+  /* Soft Seafoam Teal (calm, easy on dark-mode eyes) */
+  --primary: #66bfb7;
+  --primary-hover: #7dccc5;
+  --primary-soft: #223836;
+  --primary-contrast: #161d1d;
+
+  /* Soft Desaturated Dark Pastel Card Tones */
+  --lavender-bg: #223836;
+  --lavender-fg: #c9eae6;
+  --lavender-border: #3d635f;
+  --lavender-solid: #66bfb7;
+
+  --pink-bg: #3b262b;
+  --pink-fg: #f0ccd3;
+  --pink-border: #69434c;
+  --pink-solid: #d48292;
+
+  --peach-bg: #3b2d23;
+  --peach-fg: #f0d7c5;
+  --peach-border: #694f3c;
+  --peach-solid: #d4966a;
+
+  --mint-bg: #22362a;
+  --mint-fg: #c7e6d1;
+  --mint-border: #3c614b;
+  --mint-solid: #6eb387;
+
+  --sky-bg: #22313d;
+  --sky-fg: #c7dfee;
+  --sky-border: #3d596e;
+  --sky-solid: #6ea8cf;
+
+  --cream-bg: #333029;
+  --cream-fg: #e6dfd2;
+  --cream-border: #595346;
+  --cream-solid: #b5a78e;
+
+  /* Calm subtle dark offset shadows (not pitch-harsh) */
+  --shadow-xs: 2px 2px 0px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 3px 3px 0px rgba(0, 0, 0, 0.35);
+  --shadow-md: 4px 4px 0px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 6px 6px 0px rgba(0, 0, 0, 0.45);
+  --shadow-focus: 0 0 0 3px #1a1c1f, 0 0 0 5px #66bfb7;
+}

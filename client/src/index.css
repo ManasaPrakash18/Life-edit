@@ -1,0 +1,285 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas);
+    /* Subtle calm paper dot grid */
+    background-image: radial-gradient(var(--border-hairline) 0.9px, transparent 0.9px);
+    background-size: 24px 24px;
+    color: var(--text-primary);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft Neo-Brutalist Cards — declared BEFORE .tone-* so colour-blocking always wins */
+.card-surface {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 2px 2px 0 rgba(51, 46, 41, 0.14);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-surface-hover:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4px 4px 0 rgba(51, 46, 41, 0.18);
+}
+
+.tone-lavender {
+  background-color: var(--lavender-bg);
+  color: var(--lavender-fg);
+  border-color: var(--lavender-border);
+}
+.tone-pink {
+  background-color: var(--pink-bg);
+  color: var(--pink-fg);
+  border-color: var(--pink-border);
+}
+.tone-peach {
+  background-color: var(--peach-bg);
+  color: var(--peach-fg);
+  border-color: var(--peach-border);
+}
+.tone-mint {
+  background-color: var(--mint-bg);
+  color: var(--mint-fg);
+  border-color: var(--mint-border);
+}
+.tone-sky {
+  background-color: var(--sky-bg);
+  color: var(--sky-fg);
+  border-color: var(--sky-border);
+}
+.tone-cream {
+  background-color: var(--cream-bg);
+  color: var(--cream-fg);
+  border-color: var(--cream-border);
+}
+
+/* Soft translucent sidebar tab fills (~0.30 idle, ~0.48 active) */
+.tab-tint-lavender {
+  background-color: color-mix(in srgb, var(--lavender-solid) 30%, transparent);
+  color: var(--text-primary);
+}
+.tab-tint-lavender.tab-active {
+  background-color: color-mix(in srgb, var(--lavender-solid) 48%, transparent);
+}
+.tab-tint-pink {
+  background-color: color-mix(in srgb, var(--pink-solid) 30%, transparent);
+  color: var(--text-primary);
+}
+.tab-tint-pink.tab-active {
+  background-color: color-mix(in srgb, var(--pink-solid) 48%, transparent);
+}
+.tab-tint-peach {
+  background-color: color-mix(in srgb, var(--peach-solid) 30%, transparent);
+  color: var(--text-primary);
+}
+.tab-tint-peach.tab-active {
+  background-color: color-mix(in srgb, var(--peach-solid) 48%, transparent);
+}
+.tab-tint-mint {
+  background-color: color-mix(in srgb, var(--mint-solid) 30%, transparent);
+  color: var(--text-primary);
+}
+.tab-tint-mint.tab-active {
+  background-color: color-mix(in srgb, var(--mint-solid) 48%, transparent);
+}
+.tab-tint-sky {
+  background-color: color-mix(in srgb, var(--sky-solid) 30%, transparent);
+  color: var(--text-primary);
+}
+.tab-tint-sky.tab-active {
+  background-color: color-mix(in srgb, var(--sky-solid) 48%, transparent);
+}
+.tab-tint-cream {
+  background-color: color-mix(in srgb, var(--cream-solid) 30%, transparent);
+  color: var(--text-primary);
+}
+.tab-tint-cream.tab-active {
+  background-color: color-mix(in srgb, var(--cream-solid) 48%, transparent);
+}
+
+/* Tactile button press detent */
+.nb-btn {
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-xs);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+.nb-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-sm);
+}
+.nb-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 transparent;
+}
+
+.soft-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.soft-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+  border-radius: 9999px;
+}
+.soft-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ===== Playful Retro-Editorial Animations ===== */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 4.6s ease-in-out infinite;
+}
+
+@keyframes sticker-wiggle {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+.hover-wiggle:hover {
+  animation: sticker-wiggle 450ms ease-in-out;
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 18s linear infinite;
+}
+
+@keyframes confetti-pop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.85) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(1.1) rotate(var(--rot));
+  }
+}
+
+.confetti-piece {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1.5px solid #2c3035;
+  pointer-events: none;
+  z-index: 80;
+  animation: confetti-pop 920ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes breathe-circle {
+  0%,
+  100% {
+    transform: scale(0.92);
+  }
+  33% {
+    transform: scale(1.14);
+  }
+  66% {
+    transform: scale(1.14);
+  }
+}
+
+.breathe-active {
+  animation: breathe-circle 12s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece,
+  .breathe-active,
+  .animate-float-slow,
+  .animate-spin-slow,
+  .animate-pop-in {
+    animation: none !important;
+  }
+  .confetti-piece {
+    display: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

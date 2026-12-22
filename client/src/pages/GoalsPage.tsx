@@ -1,0 +1,352 @@
+import React from 'react';
+import { Heart, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { CATEGORY_META, type LifeCategory, type PriorityLevel } from '@life-edit/shared';
+import { useLifeEditStore } from '../stores/useLifeEditStore';
+import { Badge, Button, Card, Modal, SectionHeader } from '../components/ui';
+import { cn } from '../lib/utils';
+
+export function GoalsPage() {
+  const goals = useLifeEditStore((s) => s.goals);
+  const quarterlyRoadmap = useLifeEditStore((s) => s.quarterlyRoadmap);
+  const setActiveQuarter = useLifeEditStore((s) => s.setActiveQuarter);
+  const addGoal = useLifeEditStore((s) => s.addGoal);
+  const addMilestone = useLifeEditStore((s) => s.addMilestone);
+  const updateMilestoneProgress = useLifeEditStore((s) => s.updateMilestoneProgress);
+  const deleteGoal = useLifeEditStore((s) => s.deleteGoal);
+  const pushToast = useLifeEditStore((s) => s.pushToast);
+
+  const [selectedCategory, setSelectedCategory] = React.useState<LifeCategory | 'all'>('all');
+  const [newGoalOpen, setNewGoalOpen] = React.useState(false);
+  const [title, setTitle] = React.useState('');
+  const [description, setDescription] = React.useState('');
+  const [category, setCategory] = React.useState<LifeCategory>('career');
+  const [priority, setPriority] = React.useState<PriorityLevel>('medium');
+  const [targetDate, setTargetDate] = React.useState('2027-12-31');
+  const [isQualitative, setIsQualitative] = React.useState(false);
+  const [msDrafts, setMsDrafts] = React.useState<Record<string, string>>({});
+
+  const filtered =
+    selectedCategory === 'all' ? goals : goals.filter((g) => g.category === selectedCategory);
+
+  const handleCreateGoal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    addGoal({
+      title: title.trim(),
+      description: description.trim() || 'A meaningful intention for my next chapter.',
+      category,
+      priority,
+      targetDate,
+      isQualitative,
+    });
+    setTitle('');
+    setDescription('');
+    setIsQualitative(false);
+    setNewGoalOpen(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      <SectionHeader
+        eyebrow="2027 Master Roadmap · Zero Invented Progress"
+        title="My Goals & Quarterly Plan"
+        description="Nine interconnected life areas paired with your Q1–Q4 2027 roadmap. Everything starts honestly at 0% until you update it."
+        action={
+          <>
+            <Button
+              variant="soft"
+              onClick={() => pushToast('AI Goal Breakdown connects in Phase 5.', 'lavender')}
+            >
+              <Sparkles className="w-4 h-4" /> AI Breakdown
+            </Button>
+            <Button onClick={() => setNewGoalOpen(true)}>
+              <Plus className="w-4 h-4" /> New Goal
+            </Button>
+          </>
+        }
+      />
+
+      {/* Q1–Q4 2027 Quarterly Roadmap */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {quarterlyRoadmap.map((q) => {
+          const tones = { Q1: 'cream', Q2: 'sky', Q3: 'peach', Q4: 'mint' } as const;
+          return (
+            <Card
+              key={q.id}
+              className={cn(
+                'space-y-3 flex flex-col border-2',
+                `tone-${tones[q.id]}`,
+                q.isActiveFocus && 'ring-2 ring-[var(--primary)] shadow-[var(--shadow-md)]',
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Badge tone="neutral">{q.id} · {q.monthsLabel}</Badge>
+                {q.isActiveFocus && <Badge tone="mint">Active Focus</Badge>}
+              </div>
+              <h2 className="text-sm font-extrabold leading-snug">{q.theme}</h2>
+              <ul className="text-[11px] space-y-1 list-disc pl-4 flex-1 opacity-90">
+                {q.priorities.slice(0, 4).map((p, i) => (
+                  <li key={i}>{p}</li>
+                ))}
+              </ul>
+              <div className="rounded-xl border border-[var(--ink)]/35 bg-[var(--bg-surface)]/75 p-2.5 text-[10px] space-y-1 text-[var(--text-primary)]">
+                <p className="font-extrabold uppercase opacity-70">Monthly Targets</p>
+                {q.monthlyTargets.map((m, i) => (
+                  <p key={i} className="font-medium">{m}</p>
+                ))}
+              </div>
+              {!q.isActiveFocus && (
+                <Button size="sm" variant="secondary" onClick={() => setActiveQuarter(q.id)}>
+                  Set as Active Focus
+                </Button>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Category Filter Pills */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => setSelectedCategory('all')}
+          className={cn(
+            'px-3.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition',
+            selectedCategory === 'all'
+              ? 'bg-primary-gradient text-white border-transparent'
+              : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
+          )}
+        >
+          All ({goals.length})
+        </button>
+        {Object.values(CATEGORY_META).map((cat) => (
+          <button
+            key={cat.id}
+            onClick={() => setSelectedCategory(cat.id)}
+            className={cn(
+              'px-3.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition',
+              selectedCategory === cat.id
+                ? `tone-${cat.tone} shadow-[var(--shadow-xs)]`
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
+            )}
+          >
+            {cat.shortLabel}
+          </button>
+        ))}
+      </div>
+
+      {/* Goal Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {filtered.map((goal) => {
+          const cat = CATEGORY_META[goal.category];
+          return (
+            <Card
+              key={goal.id}
+              className={cn('flex flex-col gap-4 card-surface-hover border-2', `tone-${cat.tone}`)}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={cat.tone}>{cat.label}</Badge>
+                    {goal.isQualitative ? (
+                      <Badge tone="pink">
+                        <Heart className="w-3 h-3" /> Intention
+                      </Badge>
+                    ) : (
+                      <Badge tone="neutral">{goal.priority} priority</Badge>
+                    )}
+                  </div>
+                  <h2 className="text-lg font-bold text-[var(--text-primary)] leading-snug">
+                    {goal.title}
+                  </h2>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <div className={cn('w-9 h-9 rounded-2xl border flex items-center justify-center', `tone-${cat.tone}`)}>
+                    <Target className="w-4 h-4" />
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => deleteGoal(goal.id)}
+                    aria-label="Delete goal"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  </Button>
+                </div>
+              </div>
+
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                {goal.description}
+              </p>
+
+              {goal.metrics && (
+                <div className="rounded-2xl border border-[var(--ink)] bg-[var(--bg-surface)]/80 p-3 text-xs text-[var(--text-primary)]">
+                  <p className="font-bold tabular-nums">
+                    Target: {goal.metrics.targetValue.toLocaleString('en-IN')} {goal.metrics.unit}
+                    {goal.metrics.currentValue > 0 &&
+                      ` · Current: ${goal.metrics.currentValue.toLocaleString('en-IN')}`}
+                  </p>
+                  {goal.metrics.conditionalNote && (
+                    <p className="text-[11px] opacity-85 mt-0.5">{goal.metrics.conditionalNote}</p>
+                  )}
+                </div>
+              )}
+
+              {!goal.isQualitative && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-[var(--text-muted)]">Overall progress</span>
+                    <span className="text-[var(--primary)] tabular-nums">{goal.progressPct}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[var(--primary-soft)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${goal.progressPct}%`,
+                        backgroundColor: `var(--${cat.tone}-solid)`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Milestones */}
+              <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wide">
+                  Milestones ({goal.milestones.length})
+                </p>
+                {goal.milestones.map((ms) => (
+                  <div key={ms.id} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-[var(--text-primary)] font-medium truncate">
+                        {ms.title}
+                      </span>
+                      <span className="text-[11px] font-bold text-[var(--primary)] tabular-nums shrink-0">
+                        {ms.progressPct}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={ms.progressPct}
+                      onChange={(e) =>
+                        updateMilestoneProgress(goal.id, ms.id, Number(e.target.value))
+                      }
+                      aria-label={`Progress for ${ms.title}`}
+                      className="w-full h-1.5 accent-[var(--primary)] cursor-pointer"
+                    />
+                  </div>
+                ))}
+
+                {!goal.isQualitative && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const val = msDrafts[goal.id] ?? '';
+                      if (!val.trim()) return;
+                      addMilestone(goal.id, val, 'Measurable step forward');
+                      setMsDrafts((prev) => ({ ...prev, [goal.id]: '' }));
+                    }}
+                    className="flex gap-2 pt-1"
+                  >
+                    <input
+                      type="text"
+                      value={msDrafts[goal.id] ?? ''}
+                      onChange={(e) =>
+                        setMsDrafts((prev) => ({ ...prev, [goal.id]: e.target.value }))
+                      }
+                      placeholder="Add a milestone..."
+                      className="flex-1 h-8 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 text-xs"
+                    />
+                    <Button type="submit" size="sm" variant="soft">
+                      <Plus className="w-3.5 h-3.5" />
+                    </Button>
+                  </form>
+                )}
+              </div>
+
+              {goal.notes && (
+                <p className="text-[11px] italic text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-2">
+                  {goal.notes}
+                </p>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Create Goal Modal */}
+      <Modal
+        open={newGoalOpen}
+        onClose={() => setNewGoalOpen(false)}
+        title="Create a new goal"
+        subtitle="Turn a big wish into a joyful 2027 chapter (+25 XP)."
+      >
+        <form onSubmit={handleCreateGoal} className="space-y-4">
+          <input
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Goal title..."
+            className="w-full h-11 px-4 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-sm"
+          />
+          <textarea
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Why does this matter to you?"
+            className="w-full p-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-sm"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as LifeCategory)}
+              className="h-10 px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs"
+            >
+              {Object.values(CATEGORY_META).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as PriorityLevel)}
+              className="h-10 px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs"
+            >
+              <option value="low">Low priority</option>
+              <option value="medium">Medium priority</option>
+              <option value="high">High priority</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <input
+              type="date"
+              value={targetDate}
+              onChange={(e) => setTargetDate(e.target.value)}
+              className="h-10 px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs"
+            />
+            <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isQualitative}
+                onChange={(e) => setIsQualitative(e.target.checked)}
+                className="accent-[var(--primary)]"
+              />
+              Intention only (no % metric)
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={() => setNewGoalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit">Save Goal (+25 XP)</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
