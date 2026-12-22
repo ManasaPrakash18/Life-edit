@@ -47,6 +47,7 @@ import {
   type XpEvent,
 } from '@life-edit/shared';
 import { createId } from '../lib/utils';
+import { playPaperClick, playPencilStrike } from '../lib/uiSounds';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -733,16 +734,20 @@ export const useLifeEditStore = create<LifeEditState>()(
             ),
           }));
           if (completing) {
+            playPencilStrike();
             awardXpAndBadges(
               makePositiveXp(30, 'task', `Completed: ${target.title}`),
               ['first-step'],
               true,
             );
             get().pushToast('Awesome win! (+30 XP)', 'mint');
+          } else {
+            playPaperClick();
           }
         },
 
         toggleTaskSubtask: (taskId, subtaskId) => {
+          playPencilStrike();
           set((s) => ({
             tasks: s.tasks.map((t) =>
               t.id === taskId

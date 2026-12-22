@@ -2,8 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Award,
   BookOpen,
-  Briefcase,
+  CheckCircle2,
   Coffee,
   Coins,
   Compass,
@@ -26,24 +27,24 @@ import {
   type YearbookCategory,
 } from '../stores/useLifeWorldStore';
 import { apiRequest } from '../lib/apiClient';
-import { playPaperClick } from '../lib/uiSounds';
 import { Badge, Button, Card, SectionHeader } from '../components/ui';
 import { cn } from '../lib/utils';
 
 type WorldTab = 'map' | 'companion' | 'shop' | 'yearbook' | 'wrapped';
 
-type RegionId = 'career' | 'wellness' | 'money' | 'adventure' | 'creative' | 'connection';
-
-interface WorldRegion {
-  id: RegionId;
-  name: string;
-  subtitle: string;
+interface AchievementNode {
+  id: string;
+  quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+  monthHint: string;
+  title: string;
+  requirement: string;
+  progressLabel: string;
+  unlocked: boolean;
   route: string;
   x: number;
   y: number;
-  fill: string;
   tone: 'lavender' | 'mint' | 'sky' | 'peach' | 'pink' | 'cream';
-  metricLabel: string;
+  fill: string;
 }
 
 const YEARBOOK_CAT_META: Record<
@@ -101,7 +102,7 @@ export function LifeWorldPage() {
   const unlockSticker = useLifeWorldStore((s) => s.unlockSticker);
 
   const [tab, setTab] = React.useState<WorldTab>('map');
-  const [selectedRegion, setSelectedRegion] = React.useState<RegionId>('career');
+  const [selectedAchId, setSelectedAchId] = React.useState<string>('ach-first-step');
   const [savingsTotal, setSavingsTotal] = React.useState(0);
   const [publishedContent, setPublishedContent] = React.useState(0);
   const [dsaAttempted, setDsaAttempted] = React.useState(0);
@@ -118,9 +119,10 @@ export function LifeWorldPage() {
   const [memNote, setMemNote] = React.useState('');
 
   React.useEffect(() => {
-    void apiRequest<{ profile?: { currentSavingsBase?: number }; entries?: Array<{ kind: string; amount: number }> }>(
-      '/finance/overview',
-    )
+    void apiRequest<{
+      profile?: { currentSavingsBase?: number };
+      entries?: Array<{ kind: string; amount: number }>;
+    }>('/finance/overview')
       .then((res) => {
         const logged = (res.entries ?? [])
           .filter((e) => e.kind === 'saving')
@@ -130,7 +132,9 @@ export function LifeWorldPage() {
       .catch(() => null);
 
     void apiRequest<{ items?: Array<{ status: string }> }>('/content/overview')
-      .then((res) => setPublishedContent((res.items ?? []).filter((i) => i.status === 'published').length))
+      .then((res) =>
+        setPublishedContent((res.items ?? []).filter((i) => i.status === 'published').length),
+      )
       .catch(() => null);
 
     void apiRequest<{ mastery?: Array<{ attempted: number }> }>('/dsa/mastery')
@@ -142,6 +146,8 @@ export function LifeWorldPage() {
   const completedTasks = tasks.filter((t) => t.status === 'completed').length;
   const focusMinutes = focusHistory.reduce((s, f) => s + (f.actualMinutes ?? f.plannedMinutes), 0);
   const habitCheckIns = habits.reduce((s, h) => s + h.completedDates.length, 0);
+  const completedBucket = bucketItems.filter((b) => b.status === 'completed').length;
+  const boundaryMemories = memories.filter((m) => m.category === 'boundary').length;
 
   // Calm growth stage (NEVER dies, zero guilt!)
   const growthStage =
@@ -155,76 +161,157 @@ export function LifeWorldPage() {
             ? { level: 2, name: 'Fresh Sprout', height: 58 }
             : { level: 1, name: 'Warm Seed', height: 38 };
 
-  const regions: WorldRegion[] = [
+  // Winding 2027 Achievement Trail Map (all real data, zero invented progress!)
+  const achievements: AchievementNode[] = [
     {
-      id: 'career',
-      name: 'Career City',
-      subtitle: 'DSA, coding, projects & interviews',
-      route: '/career',
-      x: 210,
-      y: 135,
-      fill: '#D5E5E0',
-      tone: 'lavender',
-      metricLabel: `${dsaAttempted} DSA attempts · ${tasks.filter((t) => t.category === 'career' && t.status === 'completed').length} done`,
-    },
-    {
-      id: 'wellness',
-      name: 'Wellness Garden',
-      subtitle: 'Fitness, posture, rest & health',
-      route: '/fitness',
-      x: 520,
-      y: 115,
-      fill: '#CFE9D7',
-      tone: 'mint',
-      metricLabel: `${habitCheckIns} habit check-ins`,
-    },
-    {
-      id: 'money',
-      name: 'Money Island',
-      subtitle: 'Savings & financial literacy',
-      route: '/finance',
-      x: 800,
-      y: 165,
-      fill: '#D8EBF4',
-      tone: 'sky',
-      metricLabel: `₹${savingsTotal.toLocaleString('en-IN')} saved`,
-    },
-    {
-      id: 'adventure',
-      name: 'Adventure Land',
-      subtitle: 'Travel & bucket list',
-      route: '/bucket',
-      x: 740,
-      y: 345,
-      fill: '#F4DFC9',
-      tone: 'peach',
-      metricLabel: `${bucketItems.length} dreams saved`,
-    },
-    {
-      id: 'creative',
-      name: 'Creative Studio',
-      subtitle: 'Content creation & hobbies',
-      route: '/content',
-      x: 430,
-      y: 350,
-      fill: '#F4D8DC',
-      tone: 'pink',
-      metricLabel: `${publishedContent} published`,
-    },
-    {
-      id: 'connection',
-      name: 'Connection Corner',
-      subtitle: 'Friendships, boundaries & social joy',
-      route: '/journal',
-      x: 170,
-      y: 325,
-      fill: '#EAE3D6',
+      id: 'ach-first-step',
+      quarter: 'Q1',
+      monthHint: 'Jan',
+      title: 'First Steps',
+      requirement: 'Complete your first meaningful task.',
+      progressLabel: `${completedTasks}/1 task`,
+      unlocked: completedTasks >= 1,
+      route: '/tasks',
+      x: 110,
+      y: 120,
       tone: 'cream',
-      metricLabel: `${memories.length} memories kept`,
+      fill: '#EAE3D6',
+    },
+    {
+      id: 'ach-code-explorer',
+      quarter: 'Q1',
+      monthHint: 'Feb',
+      title: 'Code Explorer',
+      requirement: 'Submit your first Daily DSA Log reflection.',
+      progressLabel: `${dsaAttempted}/1 reflection`,
+      unlocked: dsaAttempted >= 1,
+      route: '/career',
+      x: 280,
+      y: 78,
+      tone: 'lavender',
+      fill: '#D5E5E0',
+    },
+    {
+      id: 'ach-consistency',
+      quarter: 'Q1',
+      monthHint: 'Mar',
+      title: 'Gentle Rhythm',
+      requirement: 'Log 5 habit check-ins (no streak pressure!).',
+      progressLabel: `${habitCheckIns}/5 check-ins`,
+      unlocked: habitCheckIns >= 5,
+      route: '/habits',
+      x: 470,
+      y: 132,
+      tone: 'mint',
+      fill: '#CFE9D7',
+    },
+    {
+      id: 'ach-focus',
+      quarter: 'Q2',
+      monthHint: 'Apr',
+      title: 'Deep Focus',
+      requirement: 'Complete 60+ total minutes in Focus Room.',
+      progressLabel: `${focusMinutes}/60 min`,
+      unlocked: focusMinutes >= 60,
+      route: '/focus',
+      x: 660,
+      y: 80,
+      tone: 'sky',
+      fill: '#D8EBF4',
+    },
+    {
+      id: 'ach-creative',
+      quarter: 'Q2',
+      monthHint: 'May',
+      title: 'Creative Spark',
+      requirement: 'Publish your first Instagram or YouTube piece.',
+      progressLabel: `${publishedContent}/1 published`,
+      unlocked: publishedContent >= 1,
+      route: '/content',
+      x: 845,
+      y: 140,
+      tone: 'pink',
+      fill: '#F4D8DC',
+    },
+    {
+      id: 'ach-money',
+      quarter: 'Q2',
+      monthHint: 'Jun',
+      title: 'Money Mindset',
+      requirement: 'Save your first ₹10,000 toward your 2027 target.',
+      progressLabel: `₹${savingsTotal.toLocaleString('en-IN')} / ₹10,000`,
+      unlocked: savingsTotal >= 10000,
+      route: '/finance',
+      x: 780,
+      y: 300,
+      tone: 'sky',
+      fill: '#D8EBF4',
+    },
+    {
+      id: 'ach-adventure',
+      quarter: 'Q3',
+      monthHint: 'Aug',
+      title: 'Adventure Begins',
+      requirement: 'Complete your first bucket-list experience.',
+      progressLabel: `${completedBucket}/1 completed`,
+      unlocked: completedBucket >= 1,
+      route: '/bucket',
+      x: 560,
+      y: 342,
+      tone: 'peach',
+      fill: '#F4DFC9',
+    },
+    {
+      id: 'ach-boundary',
+      quarter: 'Q3',
+      monthHint: 'Sep',
+      title: 'Quiet Boundary',
+      requirement: 'Save a boundary moment in your 2027 Yearbook.',
+      progressLabel: `${boundaryMemories}/1 saved`,
+      unlocked: boundaryMemories >= 1,
+      route: '/world',
+      x: 340,
+      y: 288,
+      tone: 'pink',
+      fill: '#F4D8DC',
+    },
+    {
+      id: 'ach-trailblazer',
+      quarter: 'Q4',
+      monthHint: 'Dec',
+      title: '2027 Trailblazer',
+      requirement: 'Unlock 5+ milestones across your year.',
+      progressLabel: `${[
+        completedTasks >= 1,
+        dsaAttempted >= 1,
+        habitCheckIns >= 5,
+        focusMinutes >= 60,
+        publishedContent >= 1,
+        savingsTotal >= 10000,
+        completedBucket >= 1,
+        boundaryMemories >= 1,
+      ].filter(Boolean).length}/5 milestones`,
+      unlocked:
+        [
+          completedTasks >= 1,
+          dsaAttempted >= 1,
+          habitCheckIns >= 5,
+          focusMinutes >= 60,
+          publishedContent >= 1,
+          savingsTotal >= 10000,
+          completedBucket >= 1,
+          boundaryMemories >= 1,
+        ].filter(Boolean).length >= 5,
+      route: '/goals',
+      x: 135,
+      y: 332,
+      tone: 'mint',
+      fill: '#CFE9D7',
     },
   ];
 
-  const activeRegion = regions.find((r) => r.id === selectedRegion) ?? regions[0];
+  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const activeAch = achievements.find((a) => a.id === selectedAchId) ?? achievements[0];
 
   const handleAddMemory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -250,19 +337,23 @@ export function LifeWorldPage() {
     pushToast('Added real-life reward to your shop!', 'peach');
   };
 
+  const trailPath = achievements
+    .map((a, idx) => `${idx === 0 ? 'M' : 'L'} ${a.x} ${a.y}`)
+    .join(' ');
+
   return (
     <div className="space-y-6 w-full max-w-full overflow-x-hidden">
       <SectionHeader
-        eyebrow="Signature Experience · Zero Guilt · Never Resets"
-        title="My Life Edit World"
-        description="Your personal life simulation map — watch each area grow gently as you learn, rest, save, explore, and choose yourself."
+        eyebrow="2027 Journey · Zero Guilt · Never Resets"
+        title="Achievements & Year Map"
+        description="Follow your 2027 trail of real milestones — every pin lights up only when you genuinely reach it."
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="mint">
+              <Award className="w-3.5 h-3.5" /> {unlockedCount}/{achievements.length} unlocked
+            </Badge>
             <Badge tone="peach">
               <Coins className="w-3.5 h-3.5" /> {coins} Coins
-            </Badge>
-            <Badge tone="mint">
-              <Sprout className="w-3.5 h-3.5" /> {growthStage.name}
             </Badge>
           </div>
         }
@@ -272,10 +363,10 @@ export function LifeWorldPage() {
       <div className="flex flex-wrap gap-2">
         {(
           [
-            { id: 'map', label: 'World Map', icon: Compass, tone: 'sky' },
+            { id: 'map', label: '2027 Achievement Map', icon: Award, tone: 'sky' },
             { id: 'companion', label: 'Companion & Stickers', icon: Sprout, tone: 'mint' },
             { id: 'shop', label: 'Reward Shop', icon: Gift, tone: 'peach' },
-            { id: 'yearbook', label: '2027 Yearbook Map', icon: MapPin, tone: 'lavender' },
+            { id: 'yearbook', label: 'Yearbook Memories', icon: MapPin, tone: 'lavender' },
             { id: 'wrapped', label: 'Sunday Wrapped', icon: Sparkles, tone: 'pink' },
           ] as const
         ).map((item) => {
@@ -283,10 +374,7 @@ export function LifeWorldPage() {
           return (
             <button
               key={item.id}
-              onClick={() => {
-                playPaperClick();
-                setTab(item.id);
-              }}
+              onClick={() => setTab(item.id)}
               className={cn(
                 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-extrabold border-2 transition cursor-pointer',
                 `tone-${item.tone}`,
@@ -301,109 +389,92 @@ export function LifeWorldPage() {
         })}
       </div>
 
-      {/* ======================== 1. WORLD MAP ======================== */}
+      {/* ======================== 1. 2027 ACHIEVEMENT TRAIL MAP ======================== */}
       {tab === 'map' && (
         <div className="space-y-4">
           <Card className="tone-cream p-3 sm:p-5 overflow-x-auto soft-scrollbar">
             <svg
-              viewBox="0 0 980 460"
+              viewBox="0 0 960 420"
               className="w-full min-w-[680px] h-auto select-none"
               role="img"
-              aria-label="Interactive Life Edit World archipelago map"
+              aria-label="2027 winding achievement trail map"
             >
-              {/* Soft calm water backdrop */}
-              <rect width="980" height="460" rx="28" fill="#E6EEF0" stroke="#332E29" strokeWidth="2" />
+              {/* Soft quarter lane bands */}
+              <rect x="20" y="20" width="920" height="380" rx="26" fill="#F2ECE0" stroke="#332E29" strokeWidth="2" />
+              <text x="52" y="48" fontSize="11" fontWeight="800" fill="#5A5248">
+                Q1 · BUILD THE FOUNDATION
+              </text>
+              <text x="640" y="48" fontSize="11" fontWeight="800" fill="#5A5248">
+                Q2 · SKILLS &amp; MOMENTUM
+              </text>
+              <text x="52" y="388" fontSize="11" fontWeight="800" fill="#5A5248">
+                Q4 · YEAR OF BECOMING
+              </text>
+              <text x="595" y="388" fontSize="11" fontWeight="800" fill="#5A5248">
+                Q3 · EXECUTE &amp; EXPAND
+              </text>
 
-              {/* Gentle dashed bridges connecting islands */}
+              {/* Dashed vintage trail connecting all 2027 achievements */}
               <path
-                d="M210 135 Q365 75 520 115 T800 165 Q820 265 740 345 T430 350 Q280 385 170 325 Q130 225 210 135"
+                d={trailPath}
                 fill="none"
                 stroke="#332E29"
-                strokeOpacity="0.28"
-                strokeWidth="3"
-                strokeDasharray="8 8"
+                strokeOpacity="0.32"
+                strokeWidth="4"
+                strokeDasharray="10 9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
 
-              {/* Subtle tiny ripple lines */}
-              <path d="M90 70 q12 -6 24 0" fill="none" stroke="#1E6B68" strokeOpacity="0.25" strokeWidth="2" strokeLinecap="round" />
-              <path d="M880 380 q14 -6 28 0" fill="none" stroke="#1E6B68" strokeOpacity="0.25" strokeWidth="2" strokeLinecap="round" />
-              <path d="M620 235 q16 -6 32 0" fill="none" stroke="#1E6B68" strokeOpacity="0.25" strokeWidth="2" strokeLinecap="round" />
-
-              {/* 6 Interactive District Islands */}
-              {regions.map((reg) => {
-                const isActive = selectedRegion === reg.id;
+              {/* Milestone Pins */}
+              {achievements.map((ach, idx) => {
+                const isSel = selectedAchId === ach.id;
                 return (
                   <g
-                    key={reg.id}
-                    transform={`translate(${reg.x}, ${reg.y})`}
-                    onClick={() => {
-                      playPaperClick();
-                      setSelectedRegion(reg.id);
-                    }}
+                    key={ach.id}
+                    transform={`translate(${ach.x}, ${ach.y})`}
+                    onClick={() => setSelectedAchId(ach.id)}
                     style={{ cursor: 'pointer' }}
                   >
-                    {/* Island base */}
-                    <ellipse
-                      cx="0"
-                      cy="12"
-                      rx="110"
-                      ry="62"
-                      fill="#332E29"
-                      opacity={isActive ? '0.2' : '0.1'}
-                    />
-                    <ellipse
-                      cx="0"
-                      cy="0"
-                      rx="108"
-                      ry="58"
-                      fill={reg.fill}
+                    <rect
+                      x={-68}
+                      y={-32}
+                      width={136}
+                      height={64}
+                      rx={16}
+                      fill={ach.unlocked ? ach.fill : '#E6DFD1'}
                       stroke="#332E29"
-                      strokeWidth={isActive ? 4 : 2.5}
+                      strokeWidth={isSel ? 3.5 : ach.unlocked ? 2.5 : 1.8}
+                      strokeDasharray={ach.unlocked ? undefined : '5 4'}
                     />
-                    {/* Minimal retro-editorial district landmark */}
-                    {reg.id === 'career' && (
-                      <g transform="translate(0, -26)">
-                        <rect x="-18" y="-12" width="14" height="26" rx="2" fill="#1E6B68" stroke="#332E29" strokeWidth="1.5" />
-                        <rect x="-2" y="-20" width="18" height="34" rx="2" fill="#F7F3EA" stroke="#332E29" strokeWidth="1.5" />
-                      </g>
-                    )}
-                    {reg.id === 'wellness' && (
-                      <g transform="translate(0, -26)">
-                        <circle cx="-12" cy="0" r="10" fill="#4E9472" stroke="#332E29" strokeWidth="1.5" />
-                        <circle cx="10" cy="-4" r="12" fill="#6BB38F" stroke="#332E29" strokeWidth="1.5" />
-                        <rect x="-2" y="2" width="4" height="12" fill="#5A4636" />
-                      </g>
-                    )}
-                    {reg.id === 'money' && (
-                      <g transform="translate(0, -24)">
-                        <circle cx="0" cy="-4" r="12" fill="#E8B86D" stroke="#332E29" strokeWidth="1.8" />
-                        <text textAnchor="middle" y="0" fontSize="11" fontWeight="900" fill="#332E29">₹</text>
-                      </g>
-                    )}
-                    {reg.id === 'adventure' && (
-                      <g transform="translate(0, -22)">
-                        <polygon points="-16,12 0,-18 16,12" fill="#D9826C" stroke="#332E29" strokeWidth="1.5" />
-                        <polygon points="-4,12 10,-12 22,12" fill="#F7F3EA" stroke="#332E29" strokeWidth="1.5" />
-                      </g>
-                    )}
-                    {reg.id === 'creative' && (
-                      <g transform="translate(0, -24)">
-                        <rect x="-14" y="-10" width="28" height="20" rx="5" fill="#F7F3EA" stroke="#332E29" strokeWidth="1.5" />
-                        <circle cx="0" cy="0" r="5" fill="#C76D7E" />
-                      </g>
-                    )}
-                    {reg.id === 'connection' && (
-                      <g transform="translate(0, -24)">
-                        <circle cx="-8" cy="-2" r="9" fill="#E5989B" stroke="#332E29" strokeWidth="1.5" />
-                        <circle cx="9" cy="-2" r="9" fill="#F4DFC9" stroke="#332E29" strokeWidth="1.5" />
-                      </g>
-                    )}
-
-                    <text textAnchor="middle" y="10" fontSize="14" fontWeight="800" fill="#332E29">
-                      {reg.name}
+                    {/* Corner checkmark or step number */}
+                    <circle
+                      cx={50}
+                      cy={-16}
+                      r={10}
+                      fill={ach.unlocked ? '#1E6B68' : '#F7F3EA'}
+                      stroke="#332E29"
+                      strokeWidth="1.5"
+                    />
+                    <text
+                      x={50}
+                      y={-12}
+                      textAnchor="middle"
+                      fontSize="9.5"
+                      fontWeight="900"
+                      fill={ach.unlocked ? '#FFFFFF' : '#332E29'}
+                    >
+                      {ach.unlocked ? '✓' : idx + 1}
                     </text>
-                    <text textAnchor="middle" y="28" fontSize="10.5" fontWeight="700" fill="#5A5248">
-                      {reg.metricLabel}
+
+                    <text x={-54} y={-12} fontSize="10" fontWeight="800" fill="#5A5248">
+                      {ach.quarter} · {ach.monthHint}
+                    </text>
+                    <text x={0} y={8} textAnchor="middle" fontSize="12" fontWeight="800" fill="#332E29">
+                      {ach.title}
+                    </text>
+                    <text x={0} y={24} textAnchor="middle" fontSize="10" fontWeight="700" fill="#5A5248">
+                      {ach.progressLabel}
                     </text>
                   </g>
                 );
@@ -411,20 +482,40 @@ export function LifeWorldPage() {
             </svg>
           </Card>
 
-          <Card className={cn('p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2 border-[var(--ink)]', `tone-${activeRegion.tone}`)}>
+          <Card
+            className={cn(
+              'p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2 border-[var(--ink)]',
+              `tone-${activeAch.tone}`,
+            )}
+          >
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Briefcase className="w-4.5 h-4.5" />
-                <h2 className="text-lg font-extrabold">{activeRegion.name}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="cream">
+                  {activeAch.quarter} · {activeAch.monthHint}
+                </Badge>
+                {activeAch.unlocked ? (
+                  <Badge tone="mint">
+                    <CheckCircle2 className="w-3 h-3" /> Unlocked
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral">In Progress</Badge>
+                )}
               </div>
-              <p className="text-xs text-[var(--text-secondary)]">{activeRegion.subtitle}</p>
-              <p className="text-xs font-extrabold">{activeRegion.metricLabel}</p>
+              <h2 className="text-lg font-extrabold">{activeAch.title}</h2>
+              <p className="text-xs text-[var(--text-secondary)]">{activeAch.requirement}</p>
+              <p className="text-xs font-extrabold">{activeAch.progressLabel}</p>
             </div>
-            <Link to={activeRegion.route}>
-              <Button>
-                Visit {activeRegion.name} <ArrowRight className="w-4 h-4" />
+            {activeAch.route !== '/world' ? (
+              <Link to={activeAch.route}>
+                <Button>
+                  Go to Space <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+            ) : (
+              <Button onClick={() => setTab('yearbook')}>
+                Add Boundary Memory <ArrowRight className="w-4 h-4" />
               </Button>
-            </Link>
+            )}
           </Card>
         </div>
       )}
@@ -436,9 +527,7 @@ export function LifeWorldPage() {
             <Badge tone="cream">Stage {growthStage.level} · Never Wilts</Badge>
             <h2 className="text-xl font-extrabold">{growthStage.name}</h2>
             <svg viewBox="0 0 260 210" className="w-full max-w-[260px] mx-auto h-auto">
-              {/* Cozy sunlit shelf */}
               <rect x="18" y="162" width="224" height="16" rx="8" fill="#D5C7B2" stroke="#332E29" strokeWidth="2" />
-              {/* Optional unlocked room decorations */}
               {lifetimeCoins >= 240 && (
                 <rect x="28" y="18" width="62" height="72" rx="10" fill="#D8EBF4" stroke="#332E29" strokeWidth="2" />
               )}
@@ -457,9 +546,7 @@ export function LifeWorldPage() {
                   <rect x="-16" y="-9" width="34" height="9" rx="3" fill="#F4D8DC" stroke="#332E29" strokeWidth="1.5" />
                 </g>
               )}
-              {/* Ceramic plant pot */}
               <path d="M100 128 L160 128 L152 162 L108 162 Z" fill="#D9826C" stroke="#332E29" strokeWidth="2" />
-              {/* Growing plant stem & leaves */}
               <line x1="130" y1="128" x2="130" y2={128 - growthStage.height} stroke="#2E6B4E" strokeWidth="5" strokeLinecap="round" />
               {growthStage.level >= 2 && (
                 <ellipse cx="114" cy={112} rx="16" ry="9" transform="rotate(-25 114 112)" fill="#4E9472" stroke="#332E29" strokeWidth="2" />
@@ -475,8 +562,8 @@ export function LifeWorldPage() {
               )}
             </svg>
             <p className="text-xs text-[var(--text-secondary)]">
-              Lifetime coins earned: <strong>{lifetimeCoins}</strong>. Decorations unlock
-              automatically as you care for yourself &amp; show up gently.
+              Always visible in the top-right corner too! Lifetime coins earned:{' '}
+              <strong>{lifetimeCoins}</strong>.
             </p>
             <div className="flex flex-wrap justify-center gap-1.5">
               {COMPANION_DECORS.map((d) => (
@@ -600,7 +687,7 @@ export function LifeWorldPage() {
         </div>
       )}
 
-      {/* ======================== 4. 2027 DIGITAL YEARBOOK MAP ======================== */}
+      {/* ======================== 4. 2027 YEARBOOK MEMORIES ======================== */}
       {tab === 'yearbook' && (
         <div className="space-y-5">
           <Card className="tone-lavender p-5 space-y-3">
@@ -650,7 +737,7 @@ export function LifeWorldPage() {
 
           {memories.length === 0 ? (
             <Card className="tone-cream p-6 text-center text-xs text-[var(--text-secondary)]">
-              Your winding 2027 Digital Yearbook map is open and waiting for your first memory!
+              Your 2027 Digital Yearbook timeline is open and waiting for your first memory!
             </Card>
           ) : (
             <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-1 before:bg-[var(--ink)]">

@@ -22,6 +22,7 @@ import { useCloudSync } from '../../hooks/useCloudSync';
 import { isSoundMuted, playPaperClick, setSoundMuted } from '../../lib/uiSounds';
 import { MorningStartModal } from '../daily/MorningStartModal';
 import { CantStartLauncher } from '../daily/CantStartLauncher';
+import { TopRightCompanion } from '../daily/TopRightCompanion';
 import { NAV_ITEMS } from './navConfig';
 import { ModeSwitcher } from './ModeSwitcher';
 import { QuickCaptureModal } from './QuickCaptureModal';
@@ -38,6 +39,22 @@ export function AppShell() {
     setSoundMuted(next);
     if (!next) playPaperClick();
   };
+
+  // Subtle tactile click sound on UI button/tab clicks (never doubles up on task checkmarks)
+  React.useEffect(() => {
+    const onGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const interactive = target.closest('button, a, [role="tab"], [role="menuitem"]');
+      if (!interactive) return;
+      if (interactive.getAttribute('aria-label')?.toLowerCase().includes('complete')) return;
+      if (interactive.getAttribute('aria-label')?.toLowerCase().includes('tick')) return;
+      if (interactive.getAttribute('data-sound') === 'custom') return;
+      playPaperClick();
+    };
+    document.addEventListener('click', onGlobalClick, { capture: true });
+    return () => document.removeEventListener('click', onGlobalClick, { capture: true });
+  }, []);
   const theme = useLifeEditStore((s) => s.theme);
   const toggleTheme = useLifeEditStore((s) => s.toggleTheme);
   const collapsed = useLifeEditStore((s) => s.sidebarCollapsed);
@@ -314,12 +331,15 @@ export function AppShell() {
             <ModeSwitcher />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Persistent Virtual Growth Companion — always visible in top-right corner */}
+            <TopRightCompanion />
             <button
               onClick={toggleSound}
               className="w-9 h-9 rounded-xl flex items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition cursor-pointer"
               title={muted ? 'Unmute subtle UI sounds' : 'Mute subtle UI sounds'}
               aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
+              data-sound="custom"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>

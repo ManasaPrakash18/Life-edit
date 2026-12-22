@@ -49,7 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/journal', label: 'Journal', shortLabel: 'Journal', icon: BookOpen, tone: 'pink', group: 'core' },
 
   // Life Areas (collapsible drawer — separate Fitness & Fun preserved!)
-  { to: '/world', label: 'My World', shortLabel: 'World', icon: Map, tone: 'mint', group: 'life_areas' },
+  { to: '/world', label: 'Achievements', shortLabel: 'Awards', icon: Map, tone: 'mint', group: 'life_areas' },
   { to: '/career', label: 'Career OS', shortLabel: 'Career', icon: Briefcase, tone: 'lavender', group: 'life_areas' },
   { to: '/finance', label: 'Finance', shortLabel: 'Finance', icon: Wallet, tone: 'sky', group: 'life_areas' },
   { to: '/bucket', label: 'Bucket & Travel', shortLabel: 'Travel', icon: Compass, tone: 'peach', group: 'life_areas' },

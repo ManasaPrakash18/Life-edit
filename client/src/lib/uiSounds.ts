@@ -1,6 +1,7 @@
 /**
  * Subtle, muteable Web Audio UI sound effects — zero external audio files required.
- * Crisp paper click on task check, warm soft chime on sprint finish, gentle pop on unlock.
+ * Includes a realistic graphite pencil-strike scratch when ticking off tasks,
+ * soft tactile click on buttons/tabs, warm chime on sprint finish, and unlock pop.
  */
 
 let audioCtx: AudioContext | null = null;
@@ -41,7 +42,61 @@ function getCtx(): AudioContext | null {
   }
 }
 
-/** Crisp, gentle paper-click sound for checkboxes & quick taps */
+/** Realistic graphite pencil-on-paper strike-through sound when ticking off a task */
+export function playPencilStrike(): void {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const duration = 0.22;
+
+  // Generate short white noise buffer for paper grain friction
+  const sampleCount = Math.floor(ctx.sampleRate * duration);
+  const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < sampleCount; i++) {
+    // Slight uneven grit mimics graphite texture on paper
+    const env = Math.sin((i / sampleCount) * Math.PI);
+    const grit = i % 19 < 3 ? 1.35 : 0.8;
+    data[i] = (Math.random() * 2 - 1) * env * grit * 0.55;
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  // Bandpass sweep mimics brisk horizontal stroke across paper
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.setValueAtTime(1.8, now);
+  filter.frequency.setValueAtTime(2400, now);
+  filter.frequency.exponentialRampToValueAtTime(1150, now + duration);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.24, now + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.08, now + duration * 0.72);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  noise.start(now);
+  noise.stop(now + duration + 0.02);
+
+  // Soft crisp end-tick when pencil lifts off the paper
+  const lift = ctx.createOscillator();
+  const liftGain = ctx.createGain();
+  lift.type = 'triangle';
+  lift.frequency.setValueAtTime(620, now + duration - 0.03);
+  lift.frequency.exponentialRampToValueAtTime(240, now + duration + 0.01);
+  liftGain.gain.setValueAtTime(0.05, now + duration - 0.03);
+  liftGain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.015);
+  lift.connect(liftGain);
+  liftGain.connect(ctx.destination);
+  lift.start(now + duration - 0.03);
+  lift.stop(now + duration + 0.02);
+}
+
+/** Crisp, gentle tactile click for buttons, pills & nav taps */
 export function playPaperClick(): void {
   const ctx = getCtx();
   if (!ctx) return;
@@ -49,14 +104,14 @@ export function playPaperClick(): void {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(520, now);
-  osc.frequency.exponentialRampToValueAtTime(190, now + 0.045);
-  gain.gain.setValueAtTime(0.08, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+  osc.frequency.setValueAtTime(540, now);
+  osc.frequency.exponentialRampToValueAtTime(210, now + 0.038);
+  gain.gain.setValueAtTime(0.055, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(now);
-  osc.stop(now + 0.06);
+  osc.stop(now + 0.05);
 }
 
 /** Playful soft pop for unlocking a badge, sticker, or reward */
@@ -70,7 +125,7 @@ export function playUnlockPop(): void {
     osc.type = 'sine';
     const start = now + idx * 0.065;
     osc.frequency.setValueAtTime(freq, start);
-    gain.gain.setValueAtTime(0.075, start);
+    gain.gain.setValueAtTime(0.07, start);
     gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -90,7 +145,7 @@ export function playWarmChime(): void {
     osc.type = 'sine';
     const start = now + idx * 0.14;
     osc.frequency.setValueAtTime(freq, start);
-    gain.gain.setValueAtTime(0.09, start);
+    gain.gain.setValueAtTime(0.085, start);
     gain.gain.exponentialRampToValueAtTime(0.001, start + 0.75);
     osc.connect(gain);
     gain.connect(ctx.destination);
