@@ -70,15 +70,21 @@ export function CalendarPage() {
   const [syncingGoogle, setSyncingGoogle] = React.useState(false);
   const [pushingGoogle, setPushingGoogle] = React.useState(false);
   const [lastSyncedAt, setLastSyncedAt] = React.useState<string | null>(null);
+  const [lastPushCount, setLastPushCount] = React.useState<number | null>(null);
+  const [syncError, setSyncError] = React.useState<string | null>(null);
   const [pushToGoogle, setPushToGoogle] = React.useState(true);
+  const didAutoSyncRef = React.useRef(false);
 
   const pushLocalToGoogle = React.useCallback(
-    async (calId = selectedCalendarId) => {
+    async (calId = selectedCalendarId, quiet = false) => {
       setPushingGoogle(true);
+      setSyncError(null);
       try {
-        const localCandidates = events.filter(
-          (e) => e.source === 'local' && e.status === 'confirmed' && Boolean(e.endTime),
-        );
+        const localCandidates = useLifeEditStore
+          .getState()
+          .calendarEvents.filter(
+            (e) => e.source === 'local' && e.status === 'confirmed' && Boolean(e.endTime),
+          );
         const res = await apiRequest<{
           createdCount: number;
           skippedCount: number;
@@ -90,22 +96,25 @@ export function CalendarPage() {
         });
         setGoogleEvents(res.events);
         setLastSyncedAt(res.syncedAt);
-        pushToast(
-          res.createdCount > 0
-            ? `Pushed ${res.createdCount} event(s) to Google Calendar!`
-            : 'Everything in Life Edit is already synced with Google.',
-          'mint',
-        );
+        setLastPushCount(res.createdCount);
+        if (!quiet) {
+          pushToast(
+            res.createdCount > 0
+              ? `2-way synced! Pushed ${res.createdCount} event(s) to Google Calendar.`
+              : `2-way synced! All ${localCandidates.length} Life Edit event(s) already match Google.`,
+            'mint',
+          );
+        }
       } catch (err) {
-        pushToast(
-          err instanceof Error ? err.message : 'Could not push events to Google Calendar.',
-          'peach',
-        );
+        const msg =
+          err instanceof Error ? err.message : 'Could not push events to Google Calendar.';
+        setSyncError(msg);
+        if (!quiet) pushToast(msg, 'peach');
       } finally {
         setPushingGoogle(false);
       }
     },
-    [events, selectedCalendarId, pushToast],
+    [selectedCalendarId, pushToast],
   );
 
   const handleDeleteEvent = React.useCallback(
@@ -165,20 +174,34 @@ export function CalendarPage() {
   );
 
   React.useEffect(() => {
+    if (didAutoSyncRef.current) return;
+    didAutoSyncRef.current = true;
     void apiRequest<{ connected: boolean }>('/integrations/google/status')
       .then((res) => {
         setGoogleConnected(res.connected);
         if (res.connected) {
           void apiRequest<{
-            calendars: Array<{ id: string; summary: string; primary: boolean }>;
+            calendars: Array<{
+              id: string;
+              summary: string;
+              primary: boolean;
+              accessRole?: string;
+            }>;
           }>('/integrations/google/calendars')
-            .then((cRes) => setGoogleCalendars(cRes.calendars))
+            .then((cRes) => {
+              // Keep writable calendars selectable so users never hit read-only Holiday errors
+              const writable = cRes.calendars.filter(
+                (c) => !c.accessRole || c.accessRole === 'owner' || c.accessRole === 'writer',
+              );
+              setGoogleCalendars(writable.length > 0 ? writable : cRes.calendars);
+            })
             .catch(() => null);
-          void syncGoogleEvents('primary', true);
+          // True automatic 2-way sync on load: pull Google + push missing confirmed local events!
+          void pushLocalToGoogle('primary', true);
         }
       })
       .catch(() => setGoogleConnected(false));
-  }, [syncGoogleEvents]);
+  }, [pushLocalToGoogle]);
 
   const [view, setView] = React.useState<CalView>('blocks');
   const [selectedDate, setSelectedDate] = React.useState(todayKey);
@@ -399,52 +422,58 @@ export function CalendarPage() {
 
       {/* Coaching Schedule Guardrail Card */}
       {googleConnected && (
-        <Card className="tone-mint border-2 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Badge tone="cream">Google Connected</Badge>
-            <span className="font-bold">
-              {googleEvents.length} synced event{googleEvents.length === 1 ? '' : 's'}
-            </span>
-            {lastSyncedAt && (
-              <span className="opacity-75">
-                · Last synced {new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        <Card className="tone-mint border-2 p-3.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Badge tone="cream">⇄ 2-Way Google Sync Active</Badge>
+              <span className="font-bold">
+                {googleEvents.length} in Google Calendar
+                {lastPushCount !== null && lastPushCount > 0 ? ` · pushed ${lastPushCount} new` : ''}
               </span>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {googleCalendars.length > 1 && (
-              <select
-                value={selectedCalendarId}
-                onChange={(e) => {
-                  setSelectedCalendarId(e.target.value);
-                  void syncGoogleEvents(e.target.value, false);
-                }}
-                className="h-8 px-2.5 rounded-xl border-2 border-[var(--ink)] bg-[var(--bg-surface)] text-xs font-bold"
+              {lastSyncedAt && (
+                <span className="opacity-75">
+                  · Synced{' '}
+                  {new Date(lastSyncedAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {googleCalendars.length > 1 && (
+                <select
+                  value={selectedCalendarId}
+                  onChange={(e) => {
+                    setSelectedCalendarId(e.target.value);
+                    void syncGoogleEvents(e.target.value, false);
+                  }}
+                  className="h-8 px-2.5 rounded-xl border-2 border-[var(--ink)] bg-[var(--bg-surface)] text-xs font-bold"
+                >
+                  {googleCalendars.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.summary}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <Button
+                size="sm"
+                disabled={pushingGoogle || syncingGoogle}
+                onClick={() => void pushLocalToGoogle(selectedCalendarId, false)}
               >
-                {googleCalendars.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.summary}
-                  </option>
-                ))}
-              </select>
-            )}
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={pushingGoogle || syncingGoogle}
-              onClick={() => void pushLocalToGoogle(selectedCalendarId)}
-            >
-              {pushingGoogle ? 'Pushing…' : 'Push App → Google'}
-            </Button>
-            <Button
-              size="sm"
-              disabled={syncingGoogle || pushingGoogle}
-              onClick={() => void syncGoogleEvents(selectedCalendarId, false)}
-            >
-              <RefreshCw className={cn('w-3.5 h-3.5', syncingGoogle && 'animate-spin')} />
-              {syncingGoogle ? 'Syncing…' : 'Sync Now'}
-            </Button>
+                <RefreshCw
+                  className={cn('w-3.5 h-3.5', (pushingGoogle || syncingGoogle) && 'animate-spin')}
+                />
+                {pushingGoogle || syncingGoogle ? 'Syncing…' : 'Sync 2-Way Now'}
+              </Button>
+            </div>
           </div>
+          {syncError && (
+            <p className="rounded-xl border border-[var(--ink)] bg-[var(--peach-bg)] px-3 py-1.5 text-xs font-semibold">
+              {syncError}
+            </p>
+          )}
         </Card>
       )}
 

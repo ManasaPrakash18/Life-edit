@@ -335,24 +335,58 @@ export function SettingsPage() {
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Calendar className="w-4.5 h-4.5" />
-            <h2 className="text-base font-extrabold">4. Google Calendar</h2>
+            <h2 className="text-base font-extrabold">4. Google Calendar (2-Way Sync)</h2>
             <Badge tone={googleConnected ? 'mint' : 'neutral'}>
-              {googleConnected ? 'Connected' : 'Not connected'}
+              {googleConnected ? '⇄ Connected' : 'Not connected'}
             </Badge>
           </div>
           <p className="text-xs opacity-85">
             {googleConnected
-              ? 'Synced live on your Calendar page. Add the same Google account in Apple Calendar to see events on iPhone too.'
-              : 'Connect once to see events here — add the same Google account in Apple Calendar to see them on iPhone too.'}
+              ? 'Confirmed Life Edit blocks push to Google and Google events pull back automatically. Add the same Google account in Apple Calendar for iPhone/Mac.'
+              : 'Connect once for 2-way sync — add the same Google account in Apple Calendar to see events on iPhone too.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
           {googleConnected && (
-            <Link to="/calendar">
-              <Button size="sm">Open Calendar</Button>
-            </Link>
+            <Button
+              size="sm"
+              onClick={async () => {
+                try {
+                  const localCandidates = useLifeEditStore
+                    .getState()
+                    .calendarEvents.filter(
+                      (e) => e.source === 'local' && e.status === 'confirmed' && Boolean(e.endTime),
+                    );
+                  const res = await apiRequest<{ createdCount: number; events: unknown[] }>(
+                    '/integrations/google/sync-push',
+                    {
+                      method: 'POST',
+                      body: JSON.stringify({ calendarId: 'primary', events: localCandidates }),
+                    },
+                  );
+                  pushToast(
+                    res.createdCount > 0
+                      ? `2-way synced! Pushed ${res.createdCount} event(s) to Google.`
+                      : `All ${localCandidates.length} Life Edit event(s) are already in Google.`,
+                    'mint',
+                  );
+                } catch (err) {
+                  pushToast(
+                    err instanceof Error ? err.message : '2-way sync failed.',
+                    'peach',
+                  );
+                }
+              }}
+            >
+              Sync 2-Way Now
+            </Button>
           )}
-          <Button size="sm" variant="secondary" onClick={handleConnectGoogle}>
+          <Link to="/calendar">
+            <Button size="sm" variant="secondary">
+              Open Calendar
+            </Button>
+          </Link>
+          <Button size="sm" variant="ghost" onClick={handleConnectGoogle}>
             {googleConnected ? 'Reconnect' : 'Connect Google'}
           </Button>
         </div>
