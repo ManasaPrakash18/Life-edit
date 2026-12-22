@@ -460,16 +460,22 @@ ${reflected
       `- ${q.title} (${q.topic}, ${q.difficulty}): status=${q.reflection?.status}, help=${q.reflection?.helpNeeded}, confidence=${q.reflection?.confidence}/5, stuck="${q.reflection?.whereStuck ?? ''}", challenge="${q.reflection?.mainChallenge ?? ''}", mistakes="${q.reflection?.mistakesMade ?? ''}", learned="${q.reflection?.whatLearned ?? ''}"`,
   )
   .join('\n')}`;
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${env.aiModel || 'gemini-2.0-flash'}:generateContent?key=${env.geminiApiKey}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' },
-        }),
-      });
-      if (res.ok) {
+      const preferred =
+        env.aiModel && env.aiModel !== 'gemini-2.0-flash' ? env.aiModel : 'gemini-2.5-flash';
+      const candidates = Array.from(
+        new Set([preferred, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite']),
+      );
+      for (const modelId of candidates) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${env.geminiApiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+          }),
+        });
+        if (!res.ok) continue;
         const data = (await res.json()) as {
           candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
         };

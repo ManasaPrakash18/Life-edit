@@ -24,14 +24,21 @@ export function getAiStatus(): AiStatusInfo {
   const defaultModels = {
     anthropic: 'claude-sonnet-4-20250514',
     openai: 'gpt-4o-mini',
-    gemini: 'gemini-2.0-flash',
+    gemini: 'gemini-2.5-flash',
   };
+
+  const configuredModel = env.aiModel || defaultModels[provider];
+  // Gracefully upgrade retired Gemini 2.0 Flash IDs without touching server/.env
+  const resolvedModel =
+    provider === 'gemini' && configuredModel === 'gemini-2.0-flash'
+      ? 'gemini-2.5-flash'
+      : configuredModel;
 
   return {
     provider,
     liveConfigured: hasKey,
     mode: hasKey ? 'live-llm' : 'guided-fallback',
-    model: env.aiModel || defaultModels[provider],
+    model: resolvedModel,
   };
 }
 
@@ -85,21 +92,28 @@ async function callLiveLlm(systemPrompt: string, userPrompt: string): Promise<st
       return data.choices?.[0]?.message?.content ?? null;
     }
 
-    // Gemini REST endpoint
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${status.model}:generateContent?key=${env.geminiApiKey}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ parts: [{ text: userPrompt }] }],
-      }),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    return data.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+    // Gemini REST endpoint with automatic fallback if a model hits temporary 404/503 spikes
+    const candidates = Array.from(
+      new Set([status.model, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite']),
+    );
+    for (const modelId of candidates) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${env.geminiApiKey}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ parts: [{ text: userPrompt }] }],
+        }),
+      });
+      if (!res.ok) continue;
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text) return text;
+    }
+    return null;
   } catch {
     return null;
   }
