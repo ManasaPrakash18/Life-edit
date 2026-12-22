@@ -15,6 +15,13 @@ import {
   updateGoogleCalendarEvent,
 } from '../services/googleCalendarService.js';
 import {
+  getTelegramStatus,
+  saveTelegramConfig,
+  sendTelegramPing,
+} from '../services/telegramService.js';
+import { DsaDailyPlanModel } from '../models/index.js';
+import { getTodayIstKey } from '../services/dsaEngine.js';
+import {
   broadcastRealPush,
   getSubscriptionCount,
   isWebPushConfigured,
@@ -390,4 +397,67 @@ integrationsRouter.post('/push/schedule', validateBody(scheduleReminderSchema), 
   const scheduledForIso = new Date(Date.now() + delaySeconds * 1000).toISOString();
   const job = schedulePushNotification({ title, body, actionUrl, scheduledForIso });
   res.status(201).json({ ok: true, job });
+});
+
+// ======================== TELEGRAM BOT REAL PHONE ALERTS ========================
+const telegramConfigSchema = z.object({
+  botToken: z.string().trim().optional(),
+  chatId: z.string().trim().min(1, 'Chat ID is required'),
+  enabled: z.boolean().default(true),
+  morningDsaEnabled: z.boolean().default(true),
+  coachingReminderEnabled: z.boolean().default(true),
+  workoutReminderEnabled: z.boolean().default(false),
+});
+
+integrationsRouter.get('/telegram/status', requireAuth, async (req: AuthedRequest, res) => {
+  if (getDbStatus().status !== 'connected') {
+    res.json({ configured: false, enabled: false, chatIdMasked: null });
+    return;
+  }
+  const status = await getTelegramStatus(req.userId!);
+  res.json(status);
+});
+
+integrationsRouter.post(
+  '/telegram/config',
+  requireAuth,
+  validateBody(telegramConfigSchema),
+  async (req: AuthedRequest, res) => {
+    try {
+      const status = await saveTelegramConfig({ userId: req.userId!, ...req.body });
+      res.json({ ok: true, status });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Could not save Telegram config.' });
+    }
+  },
+);
+
+integrationsRouter.post('/telegram/test', requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const text =
+      typeof req.body?.text === 'string' && req.body.text.trim()
+        ? req.body.text.trim()
+        : '✨ Life Edit ping! Your real lockscreen Telegram alerts are working.';
+    const result = await sendTelegramPing({ userId: req.userId!, text });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Telegram send failed.' });
+  }
+});
+
+integrationsRouter.post('/telegram/send-dsa', requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const todayKey = getTodayIstKey();
+    const plan = await DsaDailyPlanModel.findOne({ userId: req.userId, dateKey: todayKey }).lean();
+    const lines = plan?.questions?.length
+      ? plan.questions.map(
+          (q) => `• Q${q.slot}: ${q.title} (${q.difficulty} · ${q.topic})\n  ${q.url}`,
+        )
+      : ['Open Life Edit → Career OS to load today’s 2 adaptive DSA problems.'];
+    const text = `🧠 Good morning! Your 2 DSA problems (${todayKey}):\n\n${lines.join('\n\n')}\n\nProgress over perfection.`;
+    const result = await sendTelegramPing({ userId: req.userId!, text });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Could not send DSA digest.' });
+  }
 });

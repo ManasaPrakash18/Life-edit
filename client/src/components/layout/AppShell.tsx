@@ -12,10 +12,16 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { BRAND, calculateLevelProgress } from '@life-edit/shared';
 import { useLifeEditStore } from '../../stores/useLifeEditStore';
+import { useCloudSync } from '../../hooks/useCloudSync';
+import { isSoundMuted, playPaperClick, setSoundMuted } from '../../lib/uiSounds';
+import { MorningStartModal } from '../daily/MorningStartModal';
+import { CantStartLauncher } from '../daily/CantStartLauncher';
 import { NAV_ITEMS } from './navConfig';
 import { ModeSwitcher } from './ModeSwitcher';
 import { QuickCaptureModal } from './QuickCaptureModal';
@@ -24,6 +30,14 @@ import { CelebrationBurst } from '../gamification/CelebrationBurst';
 import { cn } from '../../lib/utils';
 
 export function AppShell() {
+  useCloudSync();
+  const [muted, setMuted] = React.useState(() => isSoundMuted());
+  const toggleSound = () => {
+    const next = !muted;
+    setMuted(next);
+    setSoundMuted(next);
+    if (!next) playPaperClick();
+  };
   const theme = useLifeEditStore((s) => s.theme);
   const toggleTheme = useLifeEditStore((s) => s.toggleTheme);
   const collapsed = useLifeEditStore((s) => s.sidebarCollapsed);
@@ -301,6 +315,14 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={toggleSound}
+              className="w-9 h-9 rounded-xl flex items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition cursor-pointer"
+              title={muted ? 'Unmute subtle UI sounds' : 'Mute subtle UI sounds'}
+              aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
             <NavLink
               to="/settings"
               className="w-9 h-9 rounded-xl flex items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition"
@@ -493,6 +515,8 @@ export function AppShell() {
       )}
 
       <QuickCaptureModal />
+      <MorningStartModal />
+      <CantStartLauncher />
       <ToastStack />
       <CelebrationBurst />
     </div>

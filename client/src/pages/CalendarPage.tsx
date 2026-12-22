@@ -16,6 +16,7 @@ import {
   type LifeCategory,
 } from '@life-edit/shared';
 import { useLifeEditStore } from '../stores/useLifeEditStore';
+import { useLifeWorldStore } from '../stores/useLifeWorldStore';
 import { apiRequest } from '../lib/apiClient';
 import { Badge, Button, Card, Modal, SectionHeader } from '../components/ui';
 import { cn, formatTime12h } from '../lib/utils';
@@ -73,6 +74,8 @@ export function CalendarPage() {
   const [lastPushCount, setLastPushCount] = React.useState<number | null>(null);
   const [syncError, setSyncError] = React.useState<string | null>(null);
   const [pushToGoogle, setPushToGoogle] = React.useState(true);
+  const syncTasksToGoogle = useLifeWorldStore((s) => s.syncTasksToGoogle);
+  const setSyncTasksToGoogle = useLifeWorldStore((s) => s.setSyncTasksToGoogle);
   const didAutoSyncRef = React.useRef(false);
 
   const pushLocalToGoogle = React.useCallback(
@@ -80,11 +83,33 @@ export function CalendarPage() {
       setPushingGoogle(true);
       setSyncError(null);
       try {
-        const localCandidates = useLifeEditStore
-          .getState()
-          .calendarEvents.filter(
-            (e) => e.source === 'local' && e.status === 'confirmed' && Boolean(e.endTime),
-          );
+        const state = useLifeEditStore.getState();
+        const localCandidates = state.calendarEvents.filter(
+          (e) => e.source === 'local' && e.status === 'confirmed' && Boolean(e.endTime),
+        );
+        // Optional opt-in: include timed tasks when user turns on the toggle!
+        const taskCandidates = useLifeWorldStore.getState().syncTasksToGoogle
+          ? state.tasks
+              .filter((t) => Boolean(t.scheduledStart) && t.status !== 'cancelled' && t.status !== 'completed')
+              .map((t) => {
+                const start = t.scheduledStart!;
+                const [sh, sm] = start.split(':').map(Number);
+                const mins = (sh || 0) * 60 + (sm || 0) + (t.estimatedMinutes ?? 30);
+                const endH = String(Math.floor(mins / 60) % 24).padStart(2, '0');
+                const endM = String(mins % 60).padStart(2, '0');
+                return {
+                  id: `task-evt-${t.id}`,
+                  title: `Task: ${t.title}`,
+                  date: t.dailyPriorityDate ?? state.todayKey,
+                  startTime: start,
+                  endTime: `${endH}:${endM}`,
+                  notes: t.nextAction,
+                  status: 'confirmed',
+                  source: 'local',
+                };
+              })
+          : [];
+        const allCandidates = [...localCandidates, ...taskCandidates];
         const res = await apiRequest<{
           createdCount: number;
           skippedCount: number;
@@ -92,7 +117,7 @@ export function CalendarPage() {
           syncedAt: string;
         }>('/integrations/google/sync-push', {
           method: 'POST',
-          body: JSON.stringify({ calendarId: calId, events: localCandidates }),
+          body: JSON.stringify({ calendarId: calId, events: allCandidates }),
         });
         setGoogleEvents(res.events);
         setLastSyncedAt(res.syncedAt);
@@ -101,7 +126,7 @@ export function CalendarPage() {
           pushToast(
             res.createdCount > 0
               ? `2-way synced! Pushed ${res.createdCount} event(s) to Google Calendar.`
-              : `2-way synced! All ${localCandidates.length} Life Edit event(s) already match Google.`,
+              : `2-way synced! All ${allCandidates.length} Life Edit item(s) already match Google.`,
             'mint',
           );
         }
@@ -474,6 +499,18 @@ export function CalendarPage() {
               {syncError}
             </p>
           )}
+          <label className="inline-flex items-center gap-2 text-[11px] font-bold cursor-pointer pt-0.5">
+            <input
+              type="checkbox"
+              checked={syncTasksToGoogle}
+              onChange={(e) => {
+                setSyncTasksToGoogle(e.target.checked);
+                if (e.target.checked) void pushLocalToGoogle(selectedCalendarId, false);
+              }}
+              className="w-3.5 h-3.5 accent-[var(--primary)]"
+            />
+            Also include scheduled tasks (with start time) in Google &amp; Apple Calendar sync
+          </label>
         </Card>
       )}
 

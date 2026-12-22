@@ -17,6 +17,7 @@ import { useLifeEditStore } from '../stores/useLifeEditStore';
 import { apiRequest, checkServerHealth, type ServerHealth } from '../lib/apiClient';
 import { sendTestRealNotification, subscribeRealWebPush } from '../lib/pushClient';
 import { Badge, Button, Card, SectionHeader } from '../components/ui';
+import { TelegramCard } from '../components/settings/TelegramCard';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -331,6 +332,8 @@ export function SettingsPage() {
       </Card>
 
       {/* 4. Google Calendar */}
+      <TelegramCard />
+
       <Card className="tone-lavender flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">

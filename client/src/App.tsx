@@ -5,6 +5,9 @@ import { DashboardPage } from './pages/DashboardPage';
 
 const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
 const CareerPage = lazy(() => import('./pages/CareerPage').then((m) => ({ default: m.CareerPage })));
+const LifeWorldPage = lazy(() =>
+  import('./pages/LifeWorldPage').then((m) => ({ default: m.LifeWorldPage })),
+);
 const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
 const BucketListPage = lazy(() => import('./pages/BucketListPage').then((m) => ({ default: m.BucketListPage })));
 const FitnessMovementPage = lazy(() =>
@@ -52,6 +55,14 @@ export default function App() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <GoalsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="world"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <LifeWorldPage />
               </Suspense>
             }
           />

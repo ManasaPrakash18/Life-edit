@@ -33,9 +33,10 @@ import {
 import { apiRequest } from '../../lib/apiClient';
 import { useLifeEditStore } from '../../stores/useLifeEditStore';
 import { Badge, Button, Card, EmptyState, Modal } from '../ui';
+import { DsaSkillTree } from './DsaSkillTree';
 import { cn } from '../../lib/utils';
 
-type DsaSubTab = 'today' | 'revisions' | 'history' | 'mastery';
+type DsaSubTab = 'today' | 'revisions' | 'history' | 'mastery' | 'skill_tree';
 
 const STATUS_OPTIONS: Array<{ value: DsaProblemStatus; label: string }> = [
   { value: 'solved_independently', label: 'Solved independently' },
@@ -315,6 +316,7 @@ export function DailyDsaLogPanel() {
               { id: 'revisions', label: `Spaced Revisions (${dueRevisionsCount})`, icon: RefreshCw, tone: 'peach' },
               { id: 'history', label: 'Learning History', icon: History, tone: 'sky' },
               { id: 'mastery', label: 'Topic Mastery (18)', icon: BookOpen, tone: 'mint' },
+              { id: 'skill_tree', label: 'Skill Tree Map', icon: Sparkles, tone: 'cream' },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -800,6 +802,8 @@ export function DailyDsaLogPanel() {
       )}
 
       {/* ======================== TOPIC MASTERY (18 TOPICS) ======================== */}
+      {subTab === 'skill_tree' && <DsaSkillTree mastery={mastery} />}
+
       {subTab === 'mastery' && (
         <div className="space-y-3">
           <p className="text-xs text-[var(--text-secondary)]">

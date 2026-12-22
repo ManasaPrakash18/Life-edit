@@ -564,3 +564,28 @@ dsaRevisionSchema.index({ userId: 1, problemId: 1 }, { unique: true });
 export const DsaDailyPlanModel = mongoose.model('DsaDailyPlan', dsaDailyPlanSchema);
 export const DsaAttemptModel = mongoose.model('DsaAttempt', dsaAttemptSchema);
 export const DsaRevisionModel = mongoose.model('DsaRevision', dsaRevisionSchema);
+
+const syncStateSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+    payload: { type: Schema.Types.Mixed, default: {} },
+    clientUpdatedAt: { type: String },
+  },
+  { timestamps: true },
+);
+
+const telegramConfigSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+    encryptedBotToken: { type: String, required: true },
+    chatId: { type: String, required: true, trim: true },
+    enabled: { type: Boolean, default: true },
+    morningDsaEnabled: { type: Boolean, default: true },
+    coachingReminderEnabled: { type: Boolean, default: true },
+    workoutReminderEnabled: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+);
+
+export const SyncStateModel = mongoose.model('SyncState', syncStateSchema);
+export const TelegramConfigModel = mongoose.model('TelegramConfig', telegramConfigSchema);

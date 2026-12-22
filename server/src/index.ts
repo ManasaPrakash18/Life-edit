@@ -15,6 +15,7 @@ import { travelRouter } from './routes/travel.js';
 import { contentRouter } from './routes/content.js';
 import { backupRouter } from './routes/backup.js';
 import { dsaRouter } from './routes/dsa.js';
+import { syncRouter } from './routes/sync.js';
 import {
   startNotificationScheduler,
   stopNotificationScheduler,
@@ -25,7 +26,7 @@ const app = express();
 app.use(helmet());
 app.use(cors({ origin: env.clientOrigin, credentials: true }));
 app.use(cookieParser());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '5mb' }));
 
 app.use('/api/v1', apiRouter);
 app.use('/api/v1/ai', aiRouter);
@@ -38,6 +39,7 @@ app.use('/api/v1/travel', travelRouter);
 app.use('/api/v1/content', contentRouter);
 app.use('/api/v1/backup', backupRouter);
 app.use('/api/v1/dsa', dsaRouter);
+app.use('/api/v1/sync', syncRouter);
 
 async function start() {
   await connectDatabase();
