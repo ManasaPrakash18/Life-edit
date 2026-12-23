@@ -136,7 +136,10 @@ export function BucketListPage() {
   React.useEffect(() => {
     void apiRequest<{ items: Array<BucketItem & { _id?: string }> }>('/bucket')
       .then((res) => {
-        if (Array.isArray(res.items)) {
+        if (
+          Array.isArray(res.items) &&
+          res.items.some((x) => (x.id ?? x._id ?? '').startsWith('bk-2027-'))
+        ) {
           setBucketItems(res.items.map((x) => ({ ...x, id: x.id ?? x._id ?? '' })));
           setSyncState('synced');
         }
