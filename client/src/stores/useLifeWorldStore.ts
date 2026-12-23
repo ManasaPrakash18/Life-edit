@@ -74,6 +74,16 @@ export const COMPANION_DECORS: CompanionDecor[] = [
   { id: 'dec-window', label: 'Sunlit Garden Window', unlockCoins: 240 },
 ];
 
+export interface SavedJournalSnapshot {
+  id: string;
+  kind: 'daily' | 'weekly' | 'monthly';
+  dateKey: string;
+  mood?: string;
+  summary: string;
+  aiConsented: boolean;
+  createdAt: string;
+}
+
 interface LifeWorldState {
   coins: number;
   lifetimeCoins: number;
@@ -81,6 +91,7 @@ interface LifeWorldState {
   shopRewards: ExperienceReward[];
   unlockedDecorIds: string[];
   memories: YearbookMemory[];
+  journalArchive: SavedJournalSnapshot[];
   syncTasksToGoogle: boolean;
   addCoins: (amount: number) => void;
   unlockSticker: (id: string) => void;
@@ -89,6 +100,7 @@ interface LifeWorldState {
   toggleDecor: (id: string) => void;
   addMemory: (memory: Omit<YearbookMemory, 'id'>) => void;
   deleteMemory: (id: string) => void;
+  saveJournalSnapshot: (entry: Omit<SavedJournalSnapshot, 'id' | 'createdAt'>) => void;
   setSyncTasksToGoogle: (val: boolean) => void;
   hydrateWorld: (partial: Partial<LifeWorldState>) => void;
 }
@@ -102,6 +114,7 @@ export const useLifeWorldStore = create<LifeWorldState>()(
       shopRewards: INITIAL_SHOP_REWARDS,
       unlockedDecorIds: [],
       memories: [],
+      journalArchive: [],
       syncTasksToGoogle: false,
 
       addCoins: (amount) => {
@@ -174,6 +187,16 @@ export const useLifeWorldStore = create<LifeWorldState>()(
 
       deleteMemory: (id) => {
         set((s) => ({ memories: s.memories.filter((m) => m.id !== id) }));
+      },
+
+      saveJournalSnapshot: (entry) => {
+        playUnlockPop();
+        set((s) => ({
+          journalArchive: [
+            { id: `jr-${Date.now()}`, ...entry, createdAt: new Date().toISOString() },
+            ...s.journalArchive,
+          ],
+        }));
       },
 
       setSyncTasksToGoogle: (val) => set({ syncTasksToGoogle: val }),

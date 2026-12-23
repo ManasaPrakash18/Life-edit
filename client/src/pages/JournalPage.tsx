@@ -1,8 +1,10 @@
 import React from 'react';
-import { BookMarked, Lock, MessageCircle, Plus, Trash2 } from 'lucide-react';
+import { BookMarked, Lock, MessageCircle, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { CATEGORY_META } from '@life-edit/shared';
 import { Badge, Button, Card, SectionHeader } from '../components/ui';
 import { useLifeEditStore } from '../stores/useLifeEditStore';
+import { useLifeWorldStore } from '../stores/useLifeWorldStore';
+import { apiRequest } from '../lib/apiClient';
 import { cn, createId } from '../lib/utils';
 
 type ReviewTab = 'daily' | 'weekly' | 'monthly' | 'reading' | 'growth';
@@ -73,6 +75,10 @@ export function JournalPage() {
   const focusHistory = useLifeEditStore((s) => s.focusHistory);
   const todayKey = useLifeEditStore((s) => s.todayKey);
   const pushToast = useLifeEditStore((s) => s.pushToast);
+  const journalArchive = useLifeWorldStore((s) => s.journalArchive);
+  const saveJournalSnapshot = useLifeWorldStore((s) => s.saveJournalSnapshot);
+  const [aiCompareResult, setAiCompareResult] = React.useState<string | null>(null);
+  const [comparing, setComparing] = React.useState(false);
 
   const [tab, setTab] = React.useState<ReviewTab>('daily');
   const [mood, setMood] = React.useState('steady');
@@ -224,9 +230,96 @@ export function JournalPage() {
               ))}
             </div>
 
-            <div className="flex justify-end">
-              <Button onClick={handleSave}>Save Private Entry</Button>
+            <div className="flex flex-wrap justify-between gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={comparing}
+                onClick={async () => {
+                  const consentedNotes = journalArchive
+                    .filter((e) => e.aiConsented)
+                    .slice(0, 10)
+                    .map((e) => `[${e.dateKey}] ${e.summary}`);
+                  if (consentedNotes.length === 0) {
+                    pushToast('Tick "Allow AI analysis" on at least 1 saved entry first.', 'peach');
+                    return;
+                  }
+                  setComparing(true);
+                  try {
+                    const res = await apiRequest<{ proposal: { summary: string } }>(
+                      '/ai/proposals/weekly-review',
+                      {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          completedTasks: tasks.filter((t) => t.status === 'completed').length,
+                          focusMinutes: focusHistory.reduce((s, f) => s + (f.actualMinutes ?? f.plannedMinutes), 0),
+                          habitsDoneCount: habits.reduce((s, h) => s + h.completedDates.length, 0),
+                          consentedJournalNotes: consentedNotes,
+                        }),
+                      },
+                    );
+                    setAiCompareResult(res.proposal.summary);
+                  } catch {
+                    pushToast('Could not reach AI review endpoint.', 'peach');
+                  } finally {
+                    setComparing(false);
+                  }
+                }}
+              >
+                <Sparkles className="w-3.5 h-3.5" />{' '}
+                {comparing ? 'Comparing…' : 'AI Compare Past Entries'}
+              </Button>
+              <Button
+                onClick={() => {
+                  const text = Object.entries(answers)
+                    .filter(([, v]) => v.trim())
+                    .map(([k, v]) => `${k}: ${v.trim()}`)
+                    .join(' | ');
+                  if (text) {
+                    saveJournalSnapshot({
+                      kind: 'daily',
+                      dateKey: todayKey,
+                      mood: mood ?? undefined,
+                      summary: text,
+                      aiConsented: aiConsent,
+                    });
+                  }
+                  handleSave();
+                }}
+              >
+                Save Private Entry
+              </Button>
             </div>
+            {aiCompareResult && (
+              <div className="rounded-xl border border-[var(--ink)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed">
+                <strong>AI Comparison Summary:</strong> {aiCompareResult}
+              </div>
+            )}
+            {journalArchive.length > 0 && (
+              <div className="pt-2 border-t border-[var(--ink)]/20 space-y-2">
+                <p className="text-[11px] font-extrabold uppercase opacity-75">
+                  Past Saved Entries ({journalArchive.length})
+                </p>
+                <div className="space-y-2 max-h-56 overflow-y-auto soft-scrollbar">
+                  {journalArchive.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="rounded-xl border border-[var(--ink)]/30 bg-[var(--bg-surface)]/80 p-2.5 text-xs space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-extrabold">
+                          {entry.dateKey} {entry.mood ? `· ${entry.mood}` : ''}
+                        </span>
+                        <Badge tone={entry.aiConsented ? 'mint' : 'neutral'}>
+                          {entry.aiConsented ? 'AI Allowed' : 'Private'}
+                        </Badge>
+                      </div>
+                      <p className="opacity-85 line-clamp-2">{entry.summary}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </Card>
 
           {/* Brain Dump, Gratitude & Boundary Reflection */}

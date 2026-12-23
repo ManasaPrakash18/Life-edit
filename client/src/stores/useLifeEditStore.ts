@@ -124,6 +124,8 @@ interface LifeEditState {
   }) => void;
   addMilestone: (goalId: string, title: string, completionCriteria: string) => void;
   updateMilestoneProgress: (goalId: string, milestoneId: string, progressPct: number) => void;
+  toggleMilestonePin: (goalId: string, milestoneId: string) => void;
+  editMilestoneTitle: (goalId: string, milestoneId: string, title: string) => void;
   deleteGoal: (goalId: string) => void;
   setActiveQuarter: (quarterId: QuarterId) => void;
 
@@ -417,6 +419,30 @@ export const useLifeEditStore = create<LifeEditState>()(
             makePositiveXp(15, 'milestone', `Added milestone: ${title.trim()}`),
             ['goal-dreamer'],
           );
+        },
+        toggleMilestonePin: (goalId, milestoneId) => {
+          const goal = get().goals.find((g) => g.id === goalId);
+          const ms = goal?.milestones.find((m) => m.id === milestoneId);
+          if (!ms) return;
+          const nextPct = ms.status === 'completed' ? 0 : 100;
+          playPaperClick();
+          get().updateMilestoneProgress(goalId, milestoneId, nextPct);
+        },
+        editMilestoneTitle: (goalId, milestoneId, title) => {
+          const trimmed = title.trim();
+          if (!trimmed) return;
+          set((s) => ({
+            goals: s.goals.map((g) =>
+              g.id !== goalId
+                ? g
+                : {
+                    ...g,
+                    milestones: g.milestones.map((m) =>
+                      m.id === milestoneId ? { ...m, title: trimmed } : m,
+                    ),
+                  },
+            ),
+          }));
         },
         updateMilestoneProgress: (goalId, milestoneId, progressPct) => {
           const clamped = Math.max(0, Math.min(100, progressPct));

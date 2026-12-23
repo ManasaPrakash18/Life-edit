@@ -716,12 +716,12 @@ export function LifeWorldPage() {
           <Card className="tone-pink border-2 border-[var(--ink)] p-6 space-y-5 shadow-[var(--shadow-md)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <Badge tone="cream">Weekly Celebration Card</Badge>
+                <Badge tone="cream">2027 Life Wrapped · Spotify Wrapped Style</Badge>
                 <h2 className="text-2xl sm:text-3xl font-extrabold mt-2">
-                  Your Life Edit Wrapped
+                  Your 2027 Life Edit Wrapped
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Celebrating real effort — including rest, hobbies, and coming back after tough
+                  Celebrating your whole 2027 — effort, rest, hobbies, and coming back after tough
                   days.
                 </p>
               </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { Check, Heart, Pencil, Pin, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { CATEGORY_META, type LifeCategory, type PriorityLevel } from '@life-edit/shared';
 import { useLifeEditStore } from '../stores/useLifeEditStore';
 import { Badge, Button, Card, Modal, SectionHeader } from '../components/ui';
@@ -11,9 +11,12 @@ export function GoalsPage() {
   const setActiveQuarter = useLifeEditStore((s) => s.setActiveQuarter);
   const addGoal = useLifeEditStore((s) => s.addGoal);
   const addMilestone = useLifeEditStore((s) => s.addMilestone);
-  const updateMilestoneProgress = useLifeEditStore((s) => s.updateMilestoneProgress);
+  const toggleMilestonePin = useLifeEditStore((s) => s.toggleMilestonePin);
+  const editMilestoneTitle = useLifeEditStore((s) => s.editMilestoneTitle);
   const deleteGoal = useLifeEditStore((s) => s.deleteGoal);
   const pushToast = useLifeEditStore((s) => s.pushToast);
+  const [editingMsId, setEditingMsId] = React.useState<string | null>(null);
+  const [editingMsText, setEditingMsText] = React.useState('');
 
   const [selectedCategory, setSelectedCategory] = React.useState<LifeCategory | 'all'>('all');
   const [newGoalOpen, setNewGoalOpen] = React.useState(false);
@@ -214,30 +217,74 @@ export function GoalsPage() {
                 <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wide">
                   Milestones ({goal.milestones.length})
                 </p>
-                {goal.milestones.map((ms) => (
-                  <div key={ms.id} className="space-y-1">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="text-[var(--text-primary)] font-medium truncate">
-                        {ms.title}
-                      </span>
-                      <span className="text-[11px] font-bold text-[var(--primary)] tabular-nums shrink-0">
-                        {ms.progressPct}%
-                      </span>
+                {goal.milestones.map((ms) => {
+                  const isDone = ms.status === 'completed';
+                  const isEditing = editingMsId === ms.id;
+                  return (
+                    <div
+                      key={ms.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ink)]/25 bg-[var(--bg-surface)]/75 px-2.5 py-1.5 text-xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleMilestonePin(goal.id, ms.id)}
+                        className={cn(
+                          'w-6 h-6 rounded-lg border-[1.5px] border-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer transition',
+                          isDone
+                            ? 'bg-[var(--primary)] text-[var(--primary-contrast)]'
+                            : 'bg-[var(--bg-surface)] text-[var(--text-muted)]',
+                        )}
+                        title={isDone ? 'Pinned as completed' : 'Tick off & pin milestone'}
+                        aria-label={`Toggle milestone ${ms.title}`}
+                      >
+                        {isDone ? <Pin className="w-3.5 h-3.5" /> : <Check className="w-3 h-3 opacity-35" />}
+                      </button>
+
+                      {isEditing ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            editMilestoneTitle(goal.id, ms.id, editingMsText);
+                            setEditingMsId(null);
+                          }}
+                          className="flex-1 flex gap-1 min-w-0"
+                        >
+                          <input
+                            type="text"
+                            value={editingMsText}
+                            onChange={(e) => setEditingMsText(e.target.value)}
+                            autoFocus
+                            className="flex-1 min-w-0 h-7 px-2 rounded-lg border border-[var(--ink)] bg-[var(--bg-surface)] text-xs"
+                          />
+                          <Button type="submit" size="sm">
+                            Save
+                          </Button>
+                        </form>
+                      ) : (
+                        <span className="flex-1 min-w-0 text-[var(--text-primary)] font-semibold truncate">
+                          {ms.title}
+                        </span>
+                      )}
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {isDone && <Badge tone="mint">Pinned</Badge>}
+                        {!isEditing && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingMsId(ms.id);
+                              setEditingMsText(ms.title);
+                            }}
+                            className="p-1 rounded hover:bg-black/10 cursor-pointer"
+                            aria-label="Edit milestone"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={ms.progressPct}
-                      onChange={(e) =>
-                        updateMilestoneProgress(goal.id, ms.id, Number(e.target.value))
-                      }
-                      aria-label={`Progress for ${ms.title}`}
-                      className="w-full h-1.5 accent-[var(--primary)] cursor-pointer"
-                    />
-                  </div>
-                ))}
+                  );
+                })}
 
                 {!goal.isQualitative && (
                   <form
