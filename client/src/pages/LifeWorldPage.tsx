@@ -30,7 +30,7 @@ import { apiRequest } from '../lib/apiClient';
 import { Badge, Button, Card, SectionHeader } from '../components/ui';
 import { cn } from '../lib/utils';
 
-type WorldTab = 'map' | 'companion' | 'shop' | 'yearbook' | 'wrapped';
+type WorldTab = 'map' | 'companion' | 'shop' | 'yearbook' | 'wrapped' | 'yearly';
 
 interface AchievementNode {
   id: string;
@@ -146,7 +146,9 @@ export function LifeWorldPage() {
   const completedTasks = tasks.filter((t) => t.status === 'completed').length;
   const focusMinutes = focusHistory.reduce((s, f) => s + (f.actualMinutes ?? f.plannedMinutes), 0);
   const habitCheckIns = habits.reduce((s, h) => s + h.completedDates.length, 0);
-  const completedBucket = bucketItems.filter((b) => b.status === 'completed').length;
+  const completedBucketItems = bucketItems.filter((b) => b.status === 'completed');
+  const completedBucket = completedBucketItems.length;
+  const totalYearbookMemories = memories.length + completedBucket;
   const boundaryMemories = memories.filter((m) => m.category === 'boundary').length;
 
   // Calm growth stage (NEVER dies, zero guilt!)
@@ -336,6 +338,7 @@ export function LifeWorldPage() {
             { id: 'shop', label: 'Reward Shop', icon: Gift, tone: 'peach' },
             { id: 'yearbook', label: 'Yearbook Memories', icon: MapPin, tone: 'lavender' },
             { id: 'wrapped', label: 'Sunday Wrapped', icon: Sparkles, tone: 'pink' },
+            { id: 'yearly', label: '2027 Wrapped', icon: Award, tone: 'cream' },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -674,12 +677,33 @@ export function LifeWorldPage() {
             </form>
           </Card>
 
-          {memories.length === 0 ? (
+          {totalYearbookMemories === 0 ? (
             <Card className="tone-cream p-6 text-center text-xs text-[var(--text-secondary)]">
               Your 2027 Digital Yearbook timeline is open and waiting for your first memory!
             </Card>
           ) : (
             <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-1 before:bg-[var(--ink)]">
+              {completedBucketItems.map((b) => (
+                <div key={`bk-${b.id}`} className="relative">
+                  <span className="absolute -left-[20px] top-4 w-4 h-4 rounded-full bg-[var(--primary)] border-2 border-[var(--ink)]" />
+                  <Card className="p-4 space-y-1.5 tone-peach">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Badge tone="cream">Bucket List Experience</Badge>
+                        <span className="text-[11px] font-bold opacity-75">
+                          {b.completedAt ? b.completedAt.slice(0, 10) : '2027'}
+                        </span>
+                      </div>
+                    </div>
+                    <h4 className="font-extrabold text-sm">{b.title}</h4>
+                    {b.reflection?.favouriteMoment && (
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        {b.reflection.favouriteMoment}
+                      </p>
+                    )}
+                  </Card>
+                </div>
+              ))}
               {memories.map((m) => {
                 const meta = YEARBOOK_CAT_META[m.category];
                 return (
@@ -716,13 +740,12 @@ export function LifeWorldPage() {
           <Card className="tone-pink border-2 border-[var(--ink)] p-6 space-y-5 shadow-[var(--shadow-md)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <Badge tone="cream">2027 Life Wrapped · Spotify Wrapped Style</Badge>
+                <Badge tone="cream">Weekly Wrap · Every Sunday</Badge>
                 <h2 className="text-2xl sm:text-3xl font-extrabold mt-2">
-                  Your 2027 Life Edit Wrapped
+                  Sunday Wrapped
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Celebrating your whole 2027 — effort, rest, hobbies, and coming back after tough
-                  days.
+                  Your gentle weekly check-in — celebrating effort, rest, hobbies, and coming back after tough days.
                 </p>
               </div>
               <Sparkles className="w-8 h-8 text-[var(--primary)]" />
@@ -754,6 +777,49 @@ export function LifeWorldPage() {
                   ? 'You showed up gently across multiple habits — small physical anchors (water, stretching, walking) tend to pair nicely with calmer evening reflections.'
                   : 'Log a few habit check-ins and evening mood notes to unlock gentle, supportive correlation hints here.'}
               </p>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* ======================== 6. 2027 YEARLY WRAPPED ======================== */}
+      {tab === 'yearly' && (
+        <div className="space-y-4">
+          <Card className="tone-cream border-2 border-[var(--ink)] p-6 space-y-5 shadow-[var(--shadow-md)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <Badge tone="pink">2027 Yearly Wrapped</Badge>
+                <h2 className="text-2xl sm:text-3xl font-extrabold mt-2">
+                  Your 2027 Life Edit Wrapped
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Your full-year 2027 summary — tasks, focus, habits, bucket list experiences, and yearbook memories.
+                </p>
+              </div>
+              <Award className="w-8 h-8 text-[var(--primary)]" />
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="rounded-2xl border-2 border-[var(--ink)] tone-mint p-4">
+                <p className="text-[11px] font-bold uppercase opacity-75">Tasks Done</p>
+                <p className="text-3xl font-extrabold tabular-nums">{completedTasks}</p>
+              </div>
+              <div className="rounded-2xl border-2 border-[var(--ink)] tone-sky p-4">
+                <p className="text-[11px] font-bold uppercase opacity-75">Focus Minutes</p>
+                <p className="text-3xl font-extrabold tabular-nums">{focusMinutes}</p>
+              </div>
+              <div className="rounded-2xl border-2 border-[var(--ink)] tone-lavender p-4">
+                <p className="text-[11px] font-bold uppercase opacity-75">Habit Check-ins</p>
+                <p className="text-3xl font-extrabold tabular-nums">{habitCheckIns}</p>
+              </div>
+              <div className="rounded-2xl border-2 border-[var(--ink)] tone-peach p-4">
+                <p className="text-[11px] font-bold uppercase opacity-75">Experiences Done</p>
+                <p className="text-3xl font-extrabold tabular-nums">{completedBucket}</p>
+              </div>
+              <div className="rounded-2xl border-2 border-[var(--ink)] tone-pink p-4">
+                <p className="text-[11px] font-bold uppercase opacity-75">Yearbook Memories</p>
+                <p className="text-3xl font-extrabold tabular-nums">{totalYearbookMemories}</p>
+              </div>
             </div>
           </Card>
         </div>
