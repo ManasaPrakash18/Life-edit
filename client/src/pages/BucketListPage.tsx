@@ -607,6 +607,27 @@ export function BucketListPage() {
                 )}
 
                 <div className="flex items-center justify-between gap-2 mt-auto pt-2 border-t border-[var(--border-hairline)]">
+                  <select
+                    value={item.status}
+                    aria-label={`Status for ${item.title}`}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value as BucketStatus;
+                      const becameComplete = updateBucketItem(item.id, { status: nextStatus });
+                      void apiRequest(`/bucket/${item.id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ status: nextStatus }),
+                      }).catch(() => undefined);
+                      if (becameComplete) {
+                        openReflectionModal({ ...item, status: 'completed' });
+                      }
+                    }}
+                    className="h-8 px-2 rounded-lg border-2 border-[var(--ink)] bg-[var(--bg-surface)] text-[11px] font-bold cursor-pointer"
+                  >
+                    <option value="dreaming">Someday</option>
+                    <option value="planned">Planned</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="completed">Completed</option>
+                  </select>
                   <Button
                     size="sm"
                     variant={item.status === 'completed' ? 'soft' : 'primary'}
