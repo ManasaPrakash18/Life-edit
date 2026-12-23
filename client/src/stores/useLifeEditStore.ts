@@ -1135,7 +1135,9 @@ export const useLifeEditStore = create<LifeEditState>()(
               ? p.quarterlyRoadmap
               : current.quarterlyRoadmap,
           bucketItems:
-            Array.isArray(p.bucketItems) && p.bucketItems.length > 0
+            Array.isArray(p.bucketItems) &&
+            p.bucketItems.length > 0 &&
+            p.bucketItems.some((b) => b.id.startsWith('bk-2027-'))
               ? p.bucketItems
               : current.bucketItems,
           workoutRoutines:
