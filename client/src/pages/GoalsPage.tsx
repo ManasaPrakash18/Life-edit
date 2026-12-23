@@ -1,5 +1,18 @@
 import React from 'react';
-import { Check, Heart, Pencil, Pin, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Heart,
+  Pencil,
+  Pin,
+  Plus,
+  Sparkles,
+  Target,
+  Trash2,
+} from 'lucide-react';
 import { CATEGORY_META, type LifeCategory, type PriorityLevel } from '@life-edit/shared';
 import { useLifeEditStore } from '../stores/useLifeEditStore';
 import { Badge, Button, Card, Modal, SectionHeader } from '../components/ui';
@@ -13,10 +26,13 @@ export function GoalsPage() {
   const addMilestone = useLifeEditStore((s) => s.addMilestone);
   const toggleMilestonePin = useLifeEditStore((s) => s.toggleMilestonePin);
   const editMilestoneTitle = useLifeEditStore((s) => s.editMilestoneTitle);
+  const toggleMilestoneStep = useLifeEditStore((s) => s.toggleMilestoneStep);
+  const reorderMilestone = useLifeEditStore((s) => s.reorderMilestone);
   const deleteGoal = useLifeEditStore((s) => s.deleteGoal);
   const pushToast = useLifeEditStore((s) => s.pushToast);
   const [editingMsId, setEditingMsId] = React.useState<string | null>(null);
   const [editingMsText, setEditingMsText] = React.useState('');
+  const [expandedMsId, setExpandedMsId] = React.useState<string | null>(null);
 
   const [selectedCategory, setSelectedCategory] = React.useState<LifeCategory | 'all'>('all');
   const [newGoalOpen, setNewGoalOpen] = React.useState(false);
@@ -217,57 +233,100 @@ export function GoalsPage() {
                 <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wide">
                   Milestones ({goal.milestones.length})
                 </p>
-                {goal.milestones.map((ms) => {
+                {goal.milestones.map((ms, msIdx) => {
                   const isDone = ms.status === 'completed';
                   const isEditing = editingMsId === ms.id;
+                  const isExpanded = expandedMsId === ms.id;
+                  const hasDetails = Boolean(ms.steps?.length || ms.completionCriteria);
                   return (
                     <div
                       key={ms.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ink)]/25 bg-[var(--bg-surface)]/75 px-2.5 py-1.5 text-xs"
+                      className="rounded-xl border border-[var(--ink)]/25 bg-[var(--bg-surface)]/75 px-2.5 py-1.5 text-xs space-y-1.5"
                     >
-                      <button
-                        type="button"
-                        onClick={() => toggleMilestonePin(goal.id, ms.id)}
-                        className={cn(
-                          'w-6 h-6 rounded-lg border-[1.5px] border-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer transition',
-                          isDone
-                            ? 'bg-[var(--primary)] text-[var(--primary-contrast)]'
-                            : 'bg-[var(--bg-surface)] text-[var(--text-muted)]',
-                        )}
-                        title={isDone ? 'Pinned as completed' : 'Tick off & pin milestone'}
-                        aria-label={`Toggle milestone ${ms.title}`}
-                      >
-                        {isDone ? <Pin className="w-3.5 h-3.5" /> : <Check className="w-3 h-3 opacity-35" />}
-                      </button>
-
-                      {isEditing ? (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            editMilestoneTitle(goal.id, ms.id, editingMsText);
-                            setEditingMsId(null);
-                          }}
-                          className="flex-1 flex gap-1 min-w-0"
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleMilestonePin(goal.id, ms.id)}
+                          className={cn(
+                            'w-6 h-6 rounded-lg border-[1.5px] border-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer transition',
+                            isDone
+                              ? 'bg-[var(--primary)] text-[var(--primary-contrast)]'
+                              : 'bg-[var(--bg-surface)] text-[var(--text-muted)]',
+                          )}
+                          title={isDone ? 'Pinned as completed' : 'Tick off & pin milestone'}
+                          aria-label={`Toggle milestone ${ms.title}`}
                         >
-                          <input
-                            type="text"
-                            value={editingMsText}
-                            onChange={(e) => setEditingMsText(e.target.value)}
-                            autoFocus
-                            className="flex-1 min-w-0 h-7 px-2 rounded-lg border border-[var(--ink)] bg-[var(--bg-surface)] text-xs"
-                          />
-                          <Button type="submit" size="sm">
-                            Save
-                          </Button>
-                        </form>
-                      ) : (
-                        <span className="flex-1 min-w-0 text-[var(--text-primary)] font-semibold truncate">
-                          {ms.title}
-                        </span>
-                      )}
+                          {isDone ? (
+                            <Pin className="w-3.5 h-3.5" />
+                          ) : (
+                            <Check className="w-3 h-3 opacity-35" />
+                          )}
+                        </button>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        {isDone && <Badge tone="mint">Pinned</Badge>}
+                        {isEditing ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              editMilestoneTitle(goal.id, ms.id, editingMsText);
+                              setEditingMsId(null);
+                            }}
+                            className="flex-1 flex gap-1 min-w-0"
+                          >
+                            <input
+                              type="text"
+                              value={editingMsText}
+                              onChange={(e) => setEditingMsText(e.target.value)}
+                              autoFocus
+                              className="flex-1 min-w-0 h-7 px-2 rounded-lg border border-[var(--ink)] bg-[var(--bg-surface)] text-xs"
+                            />
+                            <Button type="submit" size="sm">
+                              Save
+                            </Button>
+                          </form>
+                        ) : (
+                          <span className="flex-1 min-w-0 text-[var(--text-primary)] font-semibold truncate">
+                            {ms.title}
+                          </span>
+                        )}
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          {ms.worldRegion && <Badge tone="sky">{ms.worldRegion}</Badge>}
+                          {isDone && <Badge tone="mint">Pinned</Badge>}
+                          <button
+                            type="button"
+                            onClick={() => reorderMilestone(goal.id, ms.id, 'up')}
+                            disabled={msIdx === 0}
+                            className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
+                            title="Move up"
+                            aria-label={`Move ${ms.title} up`}
+                          >
+                            <ArrowUp className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => reorderMilestone(goal.id, ms.id, 'down')}
+                            disabled={msIdx === goal.milestones.length - 1}
+                            className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
+                            title="Move down"
+                            aria-label={`Move ${ms.title} down`}
+                          >
+                            <ArrowDown className="w-3 h-3" />
+                          </button>
+                          {hasDetails && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedMsId(isExpanded ? null : ms.id)}
+                              className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                              title={isExpanded ? 'Hide steps' : 'Show steps & criteria'}
+                              aria-label={`Toggle details for ${ms.title}`}
+                            >
+                              {isExpanded ? (
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          )}
                         {!isEditing && (
                           <button
                             type="button"
@@ -281,7 +340,39 @@ export function GoalsPage() {
                             <Pencil className="w-3 h-3" />
                           </button>
                         )}
+                        </div>
                       </div>
+
+                      {isExpanded && hasDetails && (
+                        <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-1.5">
+                          {ms.completionCriteria && (
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              <span className="font-bold text-[var(--text-primary)]">Criteria:</span>{' '}
+                              {ms.completionCriteria}
+                            </p>
+                          )}
+                          {ms.steps && ms.steps.length > 0 && (
+                            <div className="space-y-1">
+                              {ms.steps.map((st) => (
+                                <label
+                                  key={st.id}
+                                  className="flex items-center gap-2 text-[11px] text-[var(--text-primary)] cursor-pointer select-none"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={st.done}
+                                    onChange={() => toggleMilestoneStep(goal.id, ms.id, st.id)}
+                                    className="rounded border-[var(--ink)] accent-[var(--primary)] cursor-pointer"
+                                  />
+                                  <span className={st.done ? 'line-through text-[var(--text-muted)]' : ''}>
+                                    {st.title}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

@@ -72,7 +72,7 @@ describe('PG living preference seed', () => {
 
 describe('2027 Master Plan honesty invariants', () => {
   it('starts every 2027 goal and milestone at 0% with zero invented progress', () => {
-    expect(INITIAL_GOALS_2027.length).toBe(9);
+    expect(INITIAL_GOALS_2027.length).toBe(10);
     for (const g of INITIAL_GOALS_2027) {
       expect(g.progressPct).toBe(0);
       if (g.metrics) expect(g.metrics.currentValue).toBe(0);

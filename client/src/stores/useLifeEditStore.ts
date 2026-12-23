@@ -126,6 +126,8 @@ interface LifeEditState {
   updateMilestoneProgress: (goalId: string, milestoneId: string, progressPct: number) => void;
   toggleMilestonePin: (goalId: string, milestoneId: string) => void;
   editMilestoneTitle: (goalId: string, milestoneId: string, title: string) => void;
+  toggleMilestoneStep: (goalId: string, milestoneId: string, stepId: string) => void;
+  reorderMilestone: (goalId: string, milestoneId: string, dir: 'up' | 'down') => void;
   deleteGoal: (goalId: string) => void;
   setActiveQuarter: (quarterId: QuarterId) => void;
 
@@ -462,11 +464,13 @@ export const useLifeEditStore = create<LifeEditState>()(
                     }
                   : m,
               );
+              const totalWeight = milestones.reduce((sum, m) => sum + (m.weight ?? 1), 0);
               const avg =
-                milestones.length === 0
+                milestones.length === 0 || totalWeight === 0
                   ? g.progressPct
                   : Math.round(
-                      milestones.reduce((sum, m) => sum + m.progressPct, 0) / milestones.length,
+                      milestones.reduce((sum, m) => sum + m.progressPct * (m.weight ?? 1), 0) /
+                        totalWeight,
                     );
               return { ...g, milestones, progressPct: avg };
             }),
@@ -480,6 +484,57 @@ export const useLifeEditStore = create<LifeEditState>()(
             get().pushToast('Milestone complete! (+50 XP)', 'mint');
           }
         },
+        toggleMilestoneStep: (goalId, milestoneId, stepId) => {
+          set((s) => ({
+            goals: s.goals.map((g) => {
+              if (g.id !== goalId) return g;
+              const milestones = g.milestones.map((m) => {
+                if (m.id !== milestoneId || !m.steps?.length) return m;
+                const steps = m.steps.map((st) =>
+                  st.id === stepId ? { ...st, done: !st.done } : st,
+                );
+                const doneCount = steps.filter((st) => st.done).length;
+                const pct = Math.round((doneCount / steps.length) * 100);
+                return {
+                  ...m,
+                  steps,
+                  progressPct: pct,
+                  status: (pct >= 100
+                    ? 'completed'
+                    : pct > 0
+                      ? 'in_progress'
+                      : 'not_started') as 'not_started' | 'in_progress' | 'completed',
+                };
+              });
+              const totalWeight = milestones.reduce((sum, m) => sum + (m.weight ?? 1), 0);
+              const avg =
+                milestones.length === 0 || totalWeight === 0
+                  ? g.progressPct
+                  : Math.round(
+                      milestones.reduce((sum, m) => sum + m.progressPct * (m.weight ?? 1), 0) /
+                        totalWeight,
+                    );
+              return { ...g, milestones, progressPct: avg };
+            }),
+          }));
+        },
+
+        reorderMilestone: (goalId, milestoneId, dir) => {
+          set((s) => ({
+            goals: s.goals.map((g) => {
+              if (g.id !== goalId) return g;
+              const idx = g.milestones.findIndex((m) => m.id === milestoneId);
+              if (idx === -1) return g;
+              const target = dir === 'up' ? idx - 1 : idx + 1;
+              if (target < 0 || target >= g.milestones.length) return g;
+              const milestones = [...g.milestones];
+              const [item] = milestones.splice(idx, 1);
+              milestones.splice(target, 0, item);
+              return { ...g, milestones };
+            }),
+          }));
+        },
+
         deleteGoal: (goalId) => {
           set((s) => ({ goals: s.goals.filter((g) => g.id !== goalId) }));
           get().pushToast('Goal removed.', 'sky');

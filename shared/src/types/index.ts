@@ -42,6 +42,12 @@ export interface Subtask {
   estimatedMinutes?: number;
 }
 
+export interface MilestoneStep {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
 export interface Milestone {
   id: string;
   goalId: string;
@@ -50,6 +56,11 @@ export interface Milestone {
   targetDate?: string;
   status: 'not_started' | 'in_progress' | 'completed';
   progressPct: number;
+  steps?: MilestoneStep[];
+  weight?: number;
+  xpReward?: number;
+  worldRegion?: string;
+  completedAt?: string;
 }
 
 export interface GoalMetric {
