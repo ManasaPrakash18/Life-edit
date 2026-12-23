@@ -569,7 +569,7 @@ export function createInitialTasks(todayKey: string): Task[] {
       scheduledStart: '11:00',
       estimatedMinutes: 45,
       subtasks: [
-        { id: 'st-1', title: 'Review sliding window template (5 min)', isDone: true },
+        { id: 'st-1', title: 'Review sliding window template (5 min)', isDone: false },
         { id: 'st-2', title: 'Solve 1 easy problem', isDone: false },
         { id: 'st-3', title: 'Note 1 mistake or pattern insight', isDone: false },
       ],
