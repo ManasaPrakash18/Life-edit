@@ -2,8 +2,14 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { DashboardPage } from './pages/DashboardPage';
+import { TasksPage } from './pages/TasksPage';
+import { CalendarPage } from './pages/CalendarPage';
+import { HabitsPage } from './pages/HabitsPage';
+import { FocusRoomPage } from './pages/FocusRoomPage';
+import { AiCompanionPage } from './pages/AiCompanionPage';
+import { GoalsPage } from './pages/GoalsPage';
+import { JournalPage } from './pages/JournalPage';
 
-const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
 const CareerPage = lazy(() => import('./pages/CareerPage').then((m) => ({ default: m.CareerPage })));
 const LifeWorldPage = lazy(() =>
   import('./pages/LifeWorldPage').then((m) => ({ default: m.LifeWorldPage })),
@@ -18,12 +24,6 @@ const ContentStudioPage = lazy(() =>
   import('./pages/ContentStudioPage').then((m) => ({ default: m.ContentStudioPage })),
 );
 const FunZonePage = lazy(() => import('./pages/FunZonePage').then((m) => ({ default: m.FunZonePage })));
-const TasksPage = lazy(() => import('./pages/TasksPage').then((m) => ({ default: m.TasksPage })));
-const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })));
-const HabitsPage = lazy(() => import('./pages/HabitsPage').then((m) => ({ default: m.HabitsPage })));
-const FocusRoomPage = lazy(() => import('./pages/FocusRoomPage').then((m) => ({ default: m.FocusRoomPage })));
-const AiCompanionPage = lazy(() => import('./pages/AiCompanionPage').then((m) => ({ default: m.AiCompanionPage })));
-const JournalPage = lazy(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
 const InsightsPage = lazy(() => import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));

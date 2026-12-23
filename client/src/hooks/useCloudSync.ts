@@ -27,14 +27,10 @@ export function useCloudSync() {
         if (res.payload?.world) {
           useLifeWorldStore.getState().hydrateWorld(res.payload.world);
         }
-        // Only pull core tasks/goals/habits if remote has content and local wasn't heavily customized
         if (res.payload?.lifeEdit) {
-          const remote = res.payload.lifeEdit;
-          const localCount = useLifeEditStore.getState().xpEvents.length;
-          const remoteXp = Array.isArray(remote.xpEvents) ? remote.xpEvents.length : 0;
-          if (remoteXp > localCount) {
-            useLifeEditStore.setState(remote as Partial<ReturnType<typeof useLifeEditStore.getState>>);
-          }
+          useLifeEditStore.setState(
+            res.payload.lifeEdit as Partial<ReturnType<typeof useLifeEditStore.getState>>,
+          );
         }
       })
       .catch(() => {
