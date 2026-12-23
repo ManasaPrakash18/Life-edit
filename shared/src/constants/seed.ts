@@ -414,7 +414,7 @@ export function createInitialHabits(todayKey: string): Habit[] {
       energyRequired: 'low',
       preferredTimeOfDay: 'morning',
       isPaused: false,
-      completedDates: [todayKey],
+      completedDates: [],
     },
     {
       id: 'hab-breakfast',
@@ -425,7 +425,7 @@ export function createInitialHabits(todayKey: string): Habit[] {
       energyRequired: 'low',
       preferredTimeOfDay: 'morning',
       isPaused: false,
-      completedDates: [todayKey],
+      completedDates: [],
     },
     {
       id: 'hab-lunch',
