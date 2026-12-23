@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { createBucketItemSchema, updateBucketItemSchema } from '@life-edit/shared';
 import { getDbStatus } from '../config/db.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
@@ -57,6 +58,10 @@ bucketRouter.post('/', requireAuth, validateBody(createBucketItemSchema), async 
 
 bucketRouter.patch('/:id', requireAuth, validateBody(updateBucketItemSchema), async (req: AuthedRequest, res) => {
   if (!ensureDbReady(res)) return;
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(404).json({ error: 'Bucket list item not found' });
+    return;
+  }
   const existing = await BucketItemModel.findOne({ _id: req.params.id, userId: req.userId });
   if (!existing) {
     res.status(404).json({ error: 'Bucket list item not found' });
