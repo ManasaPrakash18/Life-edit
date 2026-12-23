@@ -16,6 +16,7 @@ const LifeWorldPage = lazy(() =>
 );
 const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
 const BucketListPage = lazy(() => import('./pages/BucketListPage').then((m) => ({ default: m.BucketListPage })));
+const TravelPage = lazy(() => import('./pages/TravelPage').then((m) => ({ default: m.TravelPage })));
 const FitnessMovementPage = lazy(() =>
   import('./pages/FitnessMovementPage').then((m) => ({ default: m.FitnessMovementPage })),
 );
@@ -87,6 +88,14 @@ export default function App() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <BucketListPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="travel"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <TravelPage />
               </Suspense>
             }
           />

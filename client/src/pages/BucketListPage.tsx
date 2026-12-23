@@ -95,7 +95,7 @@ export function BucketListPage() {
   const removeBucketPhoto = useLifeEditStore((s) => s.removeBucketPhoto);
   const pushToast = useLifeEditStore((s) => s.pushToast);
 
-  const [sectionTab, setSectionTab] = React.useState<'scrapbook' | 'travel' | 'timeline'>('scrapbook');
+  const [sectionTab, setSectionTab] = React.useState<'scrapbook' | 'timeline'>('scrapbook');
   const [view, setView] = React.useState<'cards' | 'gallery'>('cards');
   const [catFilter, setCatFilter] = React.useState<'all' | BucketCategory>('all');
   const [statusFilter, setStatusFilter] = React.useState<'all' | BucketStatus>('all');
@@ -370,12 +370,11 @@ export function BucketListPage() {
         </div>
       </section>
 
-      {/* Top-Level Module Switcher: Scrapbook | Travel Planner | 2027 Memory Timeline */}
+      {/* Top-Level Module Switcher: Scrapbook | 2027 Memory Timeline */}
       <div className="flex flex-wrap gap-2">
         {(
           [
             { id: 'scrapbook', label: 'Scrapbook & Dreams', tone: 'peach' },
-            { id: 'travel', label: 'Travel Planner', tone: 'sky' },
             { id: 'timeline', label: '2027 Memory Timeline', tone: 'mint' },
           ] as const
         ).map((item) => (
@@ -395,7 +394,6 @@ export function BucketListPage() {
         ))}
       </div>
 
-      {sectionTab === 'travel' && <TravelPlannerPanel />}
       {sectionTab === 'timeline' && (
         <MemoryTimelinePanel items={bucketItems} onOpenReflection={openReflectionModal} />
       )}
