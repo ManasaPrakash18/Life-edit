@@ -1138,7 +1138,12 @@ export const useLifeEditStore = create<LifeEditState>()(
             Array.isArray(p.bucketItems) &&
             p.bucketItems.length > 0 &&
             p.bucketItems.some((b) => b.id.startsWith('bk-2027-'))
-              ? p.bucketItems
+              ? [
+                  ...p.bucketItems,
+                  ...current.bucketItems.filter(
+                    (c) => !p.bucketItems!.some((pb) => pb.id === c.id),
+                  ),
+                ]
               : current.bucketItems,
           workoutRoutines:
             Array.isArray(p.workoutRoutines) &&

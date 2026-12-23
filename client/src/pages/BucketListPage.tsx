@@ -95,7 +95,7 @@ export function BucketListPage() {
   const removeBucketPhoto = useLifeEditStore((s) => s.removeBucketPhoto);
   const pushToast = useLifeEditStore((s) => s.pushToast);
 
-  const [sectionTab, setSectionTab] = React.useState<'scrapbook' | 'timeline'>('scrapbook');
+  const [sectionTab, setSectionTab] = React.useState<'scrapbook' | 'bingo' | 'timeline'>('scrapbook');
   const [view, setView] = React.useState<'cards' | 'gallery'>('cards');
   const [catFilter, setCatFilter] = React.useState<'all' | BucketCategory>('all');
   const [statusFilter, setStatusFilter] = React.useState<'all' | BucketStatus>('all');
@@ -378,6 +378,7 @@ export function BucketListPage() {
         {(
           [
             { id: 'scrapbook', label: 'Scrapbook & Dreams', tone: 'peach' },
+            { id: 'bingo', label: '5×5 Bingo', tone: 'sky' },
             { id: 'timeline', label: '2027 Memory Timeline', tone: 'mint' },
           ] as const
         ).map((item) => (
@@ -396,6 +397,48 @@ export function BucketListPage() {
           </button>
         ))}
       </div>
+
+      {sectionTab === 'bingo' && (
+        <div className="space-y-4">
+          <Card className="tone-cream border-2 border-[var(--ink)] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-extrabold">2027 Bucket List Bingo (5×5)</h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Tap any square to mark it completed and save a memory.
+              </p>
+            </div>
+            <Badge tone="mint">
+              {counts.completed} / {Math.min(25, bucketItems.length)} completed
+            </Badge>
+          </Card>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {bucketItems.slice(0, 25).map((item) => {
+              const cat = BUCKET_CATEGORY_META[item.category];
+              const isDone = item.status === 'completed';
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleMarkComplete(item)}
+                  className={cn(
+                    'rounded-2xl border-2 border-[var(--ink)] p-3 text-left flex flex-col justify-between gap-2 min-h-[110px] cursor-pointer transition-all hover:-translate-y-0.5',
+                    isDone ? 'tone-mint shadow-[var(--shadow-sm)]' : `tone-${cat.tone} opacity-90`,
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wide opacity-75">
+                      {cat.label}
+                    </span>
+                    {isDone && <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0" />}
+                  </div>
+                  <p className="text-xs font-extrabold leading-snug">{item.title}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {sectionTab === 'timeline' && (
         <MemoryTimelinePanel items={bucketItems} onOpenReflection={openReflectionModal} />
