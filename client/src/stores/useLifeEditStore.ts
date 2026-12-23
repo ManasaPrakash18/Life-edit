@@ -1120,11 +1120,16 @@ export const useLifeEditStore = create<LifeEditState>()(
               g.progressPct === 18 &&
               g.milestones.some((m) => m.id === 'ms-dsa' && m.progressPct === 30),
           );
+        const needsCatalogueUpgrade =
+          !Array.isArray(p.goals) ||
+          hasOldInventedSeed ||
+          !p.goals.some((g) =>
+            g.milestones.some((m) => Array.isArray(m.steps) && m.steps.length > 0),
+          );
         return {
           ...current,
           ...p,
-          goals:
-            !Array.isArray(p.goals) || hasOldInventedSeed ? current.goals : p.goals,
+          goals: needsCatalogueUpgrade ? current.goals : (p.goals ?? current.goals),
           quarterlyRoadmap:
             Array.isArray(p.quarterlyRoadmap) && p.quarterlyRoadmap.length === 4
               ? p.quarterlyRoadmap
