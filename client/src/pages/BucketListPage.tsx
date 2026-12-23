@@ -398,47 +398,113 @@ export function BucketListPage() {
         ))}
       </div>
 
-      {sectionTab === 'bingo' && (
-        <div className="space-y-4">
-          <Card className="tone-cream border-2 border-[var(--ink)] p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-base font-extrabold">2027 Bucket List Bingo (5×5)</h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Tap any square to mark it completed and save a memory.
-              </p>
-            </div>
-            <Badge tone="mint">
-              {counts.completed} / {Math.min(25, bucketItems.length)} completed
-            </Badge>
-          </Card>
+      {sectionTab === 'bingo' && (() => {
+        const bingoItems = bucketItems.slice(0, 25);
+        const lines: number[][] = [
+          // 5 rows
+          [0, 1, 2, 3, 4],
+          [5, 6, 7, 8, 9],
+          [10, 11, 12, 13, 14],
+          [15, 16, 17, 18, 19],
+          [20, 21, 22, 23, 24],
+          // 5 columns
+          [0, 5, 10, 15, 20],
+          [1, 6, 11, 16, 21],
+          [2, 7, 12, 17, 22],
+          [3, 8, 13, 18, 23],
+          [4, 9, 14, 19, 24],
+          // 2 diagonals
+          [0, 6, 12, 18, 24],
+          [4, 8, 12, 16, 20],
+        ];
+        const completedLines = lines.filter((line) =>
+          line.every((idx) => bingoItems[idx]?.status === 'completed'),
+        ).length;
+        const allCompleted = bingoItems.length === 25 && bingoItems.every((i) => i.status === 'completed');
+        const bingoLetters = ['B', 'I', 'N', 'G', 'O'];
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            {bucketItems.slice(0, 25).map((item) => {
-              const cat = BUCKET_CATEGORY_META[item.category];
-              const isDone = item.status === 'completed';
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleMarkComplete(item)}
-                  className={cn(
-                    'rounded-2xl border-2 border-[var(--ink)] p-3 text-left flex flex-col justify-between gap-2 min-h-[110px] cursor-pointer transition-all hover:-translate-y-0.5',
-                    isDone ? 'tone-mint shadow-[var(--shadow-sm)]' : `tone-${cat.tone} opacity-90`,
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wide opacity-75">
-                      {cat.label}
-                    </span>
-                    {isDone && <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0" />}
-                  </div>
-                  <p className="text-xs font-extrabold leading-snug">{item.title}</p>
-                </button>
-              );
-            })}
+        return (
+          <div className="space-y-4">
+            <Card className="tone-cream border-2 border-[var(--ink)] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-extrabold">2027 Bucket List Bingo (5×5)</h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Tap any square to mark it completed. Complete any row, column, or diagonal to light up BINGO!
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  {bingoLetters.map((letter, idx) => {
+                    const lit = allCompleted || idx < completedLines;
+                    return (
+                      <span
+                        key={letter}
+                        className={cn(
+                          'w-8 h-8 rounded-xl border-2 border-[var(--ink)] flex items-center justify-center text-sm font-extrabold transition-all',
+                          lit
+                            ? 'bg-[var(--primary)] text-[var(--primary-contrast)] scale-105 shadow-[var(--shadow-sm)]'
+                            : 'bg-[var(--bg-surface)] text-[var(--text-muted)] opacity-50',
+                        )}
+                      >
+                        {letter}
+                      </span>
+                    );
+                  })}
+                </div>
+                {allCompleted && <Badge tone="mint">COMPLETE BINGO!</Badge>}
+                <Badge tone="sky">
+                  {counts.completed} / {bingoItems.length}
+                </Badge>
+              </div>
+            </Card>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              {bingoItems.map((item) => {
+                const cat = BUCKET_CATEGORY_META[item.category];
+                const isDone = item.status === 'completed';
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleMarkComplete(item)}
+                    className={cn(
+                      'relative overflow-hidden rounded-2xl border-2 border-[var(--ink)] p-3 text-left flex flex-col justify-between gap-2 min-h-[110px] cursor-pointer transition-all hover:-translate-y-0.5',
+                      isDone ? 'tone-mint shadow-[var(--shadow-sm)]' : `tone-${cat.tone} opacity-90`,
+                    )}
+                  >
+                    {isDone && (
+                      <svg
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        className="pointer-events-none absolute inset-0 w-full h-full"
+                        aria-hidden="true"
+                      >
+                        <line
+                          x1="8"
+                          y1="92"
+                          x2="92"
+                          y2="8"
+                          stroke="var(--ink)"
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                          strokeOpacity="0.65"
+                        />
+                      </svg>
+                    )}
+                    <div className="relative z-10 flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wide opacity-75">
+                        {cat.label}
+                      </span>
+                      {isDone && <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0" />}
+                    </div>
+                    <p className="relative z-10 text-xs font-extrabold leading-snug">{item.title}</p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {sectionTab === 'timeline' && (
         <MemoryTimelinePanel items={bucketItems} onOpenReflection={openReflectionModal} />
