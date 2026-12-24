@@ -242,6 +242,7 @@ export function CalendarPage() {
   const [startTime, setStartTime] = React.useState('16:00');
   const [endTime, setEndTime] = React.useState('17:00');
   const [category, setCategory] = React.useState<LifeCategory | 'personal'>('career');
+  const [recurrence, setRecurrence] = React.useState<'none' | 'daily' | 'weekdays' | 'weekly'>('none');
 
   // Zero-duplicate merge between local Life Edit events & Google Calendar events
   const sortedEvents = React.useMemo(() => {
@@ -380,6 +381,7 @@ export function CalendarPage() {
       endTime: endTime || null,
       category,
       status: 'confirmed',
+      ...(recurrence !== 'none' ? { recurrence } : {}),
     });
     const newlyCreated = useLifeEditStore
       .getState()
@@ -870,6 +872,19 @@ export function CalendarPage() {
                 {c.label}
               </option>
             ))}
+          </select>
+          <select
+            value={recurrence}
+            aria-label="Recurrence"
+            onChange={(e) =>
+              setRecurrence(e.target.value as 'none' | 'daily' | 'weekdays' | 'weekly')
+            }
+            className="w-full h-10 px-3 rounded-xl border-2 border-[var(--ink)] bg-[var(--bg-surface)] text-xs font-semibold"
+          >
+            <option value="none">Does not repeat</option>
+            <option value="daily">Repeats Daily</option>
+            <option value="weekdays">Repeats Weekdays (Mon–Fri)</option>
+            <option value="weekly">Repeats Weekly</option>
           </select>
           {googleConnected && (
             <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
