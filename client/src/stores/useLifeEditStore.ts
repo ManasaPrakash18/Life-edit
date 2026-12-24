@@ -1130,6 +1130,14 @@ export const useLifeEditStore = create<LifeEditState>()(
           ...current,
           ...p,
           goals: needsCatalogueUpgrade ? current.goals : (p.goals ?? current.goals),
+          calendarEvents: Array.isArray(p.calendarEvents)
+            ? p.calendarEvents.filter(
+                (e) =>
+                  e.id !== 'evt-study-block' &&
+                  e.id !== 'evt-cs-rev' &&
+                  e.id !== 'evt-workout',
+              )
+            : current.calendarEvents,
           quarterlyRoadmap:
             Array.isArray(p.quarterlyRoadmap) && p.quarterlyRoadmap.length === 4
               ? p.quarterlyRoadmap

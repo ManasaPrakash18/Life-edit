@@ -269,38 +269,8 @@ export function createInitialTasks(_todayKey: string): Task[] {
   return [];
 }
 
-export function createInitialCalendarEvents(todayKey: string): CalendarEvent[] {
+export function createInitialCalendarEvents(_todayKey: string): CalendarEvent[] {
   return [
-    {
-      id: 'evt-study-block',
-      title: 'Morning DSA Focus Block',
-      date: todayKey,
-      startTime: '11:00',
-      endTime: '11:45',
-      category: 'career',
-      source: 'local',
-      status: 'confirmed',
-    },
-    {
-      id: 'evt-cs-rev',
-      title: 'Light CS Fundamentals Revision',
-      date: todayKey,
-      startTime: '14:30',
-      endTime: '15:00',
-      category: 'career',
-      source: 'local',
-      status: 'confirmed',
-    },
-    {
-      id: 'evt-workout',
-      title: 'Strength Training (if energy permits)',
-      date: todayKey,
-      startTime: '17:30',
-      endTime: '18:30',
-      category: 'health',
-      source: 'local',
-      status: 'confirmed',
-    },
     {
       id: 'evt-coaching-provisional',
       title: 'Coaching Class (First Date — Provisional)',
