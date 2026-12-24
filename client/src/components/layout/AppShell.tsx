@@ -130,9 +130,11 @@ export function AppShell() {
       >
         <div className="flex items-center justify-between px-4 h-14 border-b-2 border-[var(--border-subtle)] shrink-0">
           <NavLink to="/" className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-9 h-9 rounded-xl bg-[var(--cream-bg)] text-[var(--ink)] border-2 border-[var(--ink)] shadow-[var(--shadow-xs)] flex items-center justify-center shrink-0 hover-wiggle">
-              <Sparkles className="w-4.5 h-4.5" />
-            </div>
+            <img
+              src="/logo.jpg"
+              alt={BRAND.name}
+              className="w-9 h-9 rounded-xl object-cover border-2 border-[var(--ink)] shadow-[var(--shadow-xs)] shrink-0 hover-wiggle"
+            />
             {!collapsed && (
               <div className="min-w-0">
                 <p className="text-sm font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
