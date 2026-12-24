@@ -25,7 +25,7 @@ import { Badge, Button, Card, Modal, SectionHeader } from '../components/ui';
 import { DailyDsaLogPanel } from '../components/career/DailyDsaLogPanel';
 import { cn, createId } from '../lib/utils';
 
-type TabKey = 'daily_dsa' | CareerTrack | 'revision' | 'applications' | 'mistakes';
+type TabKey = 'daily_dsa' | CareerTrack | 'revision' | 'applications';
 
 const STATUS_TONE: Record<CareerTopicStatus, 'cream' | 'sky' | 'peach' | 'mint'> = {
   not_started: 'cream',
@@ -61,20 +61,18 @@ export function CareerPage() {
   const [dsaMistakes, setDsaMistakes] = React.useState<
     Array<{ id: string; date: string; title: string; topic: string; mistakes: string }>
   >([]);
-  const [newMistakeTopic, setNewMistakeTopic] = React.useState('');
-  const [newMistakeText, setNewMistakeText] = React.useState('');
-  const [manualMistakes, setManualMistakes] = React.useState<
-    Array<{ id: string; date: string; topic: string; note: string }>
+  const [topicMistakeDraft, setTopicMistakeDraft] = React.useState('');
+  const [topicMistakeLogs, setTopicMistakeLogs] = React.useState<
+    Array<{ id: string; topicId: string; date: string; note: string }>
   >(() => {
     try {
-      return JSON.parse(localStorage.getItem('life_edit_mistake_logs') ?? '[]');
+      return JSON.parse(localStorage.getItem('life_edit_topic_mistake_logs') ?? '[]');
     } catch {
       return [];
     }
   });
 
   React.useEffect(() => {
-    if (tab !== 'mistakes') return;
     void apiRequest<{
       attempts?: Array<{
         id: string;
@@ -97,7 +95,7 @@ export function CareerPage() {
         setDsaMistakes(list);
       })
       .catch(() => null);
-  }, [tab]);
+  }, []);
 
   // New application modal
   const [appModalOpen, setAppModalOpen] = React.useState(false);
@@ -255,7 +253,6 @@ export function CareerPage() {
             { id: 'projects', label: 'Projects (4)', icon: Rocket },
             { id: 'interview', label: 'Interviews (5)', icon: Bookmark },
             { id: 'revision', label: `Revision (${revisionTopics.length})`, icon: AlertTriangle },
-            { id: 'mistakes', label: 'Mistake Log', icon: AlertTriangle },
             { id: 'applications', label: `Applications (${applications.length})`, icon: Briefcase },
           ] as const
         ).map((t) => {
@@ -279,107 +276,6 @@ export function CareerPage() {
 
       {tab === 'daily_dsa' ? (
         <DailyDsaLogPanel />
-      ) : tab === 'mistakes' ? (
-        <div className="space-y-4">
-          <Card className="tone-peach border-2 border-[var(--ink)] p-4 space-y-3">
-            <h2 className="text-base font-extrabold text-[var(--text-primary)]">
-              Date-wise Mistake Log
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              All your DSA reflection mistakes and topic mistake notes, logged by date.
-            </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!newMistakeText.trim()) return;
-                const entry = {
-                  id: createId('msk'),
-                  date: new Date().toISOString().slice(0, 10),
-                  topic: newMistakeTopic.trim() || 'General',
-                  note: newMistakeText.trim(),
-                };
-                const next = [entry, ...manualMistakes];
-                setManualMistakes(next);
-                localStorage.setItem('life_edit_mistake_logs', JSON.stringify(next));
-                setNewMistakeTopic('');
-                setNewMistakeText('');
-                pushToast('Mistake note logged!', 'mint');
-              }}
-              className="flex flex-col sm:flex-row gap-2"
-            >
-              <input
-                type="text"
-                value={newMistakeTopic}
-                onChange={(e) => setNewMistakeTopic(e.target.value)}
-                placeholder="Topic (e.g. Sliding Window)"
-                className="sm:w-48 h-9 px-3 rounded-xl border-2 border-[var(--ink)] bg-[var(--bg-surface)] text-xs"
-              />
-              <input
-                type="text"
-                value={newMistakeText}
-                onChange={(e) => setNewMistakeText(e.target.value)}
-                placeholder="What mistake or edge case did you hit today?"
-                className="flex-1 h-9 px-3 rounded-xl border-2 border-[var(--ink)] bg-[var(--bg-surface)] text-xs"
-              />
-              <Button type="submit" size="sm">
-                <Plus className="w-3.5 h-3.5" /> Log Mistake
-              </Button>
-            </form>
-          </Card>
-
-          {(() => {
-            const combined = [
-              ...manualMistakes.map((m) => ({
-                id: m.id,
-                date: m.date,
-                title: m.topic,
-                subtitle: 'Manual Mistake Note',
-                note: m.note,
-              })),
-              ...dsaMistakes.map((d) => ({
-                id: d.id,
-                date: d.date,
-                title: d.title,
-                subtitle: d.topic,
-                note: d.mistakes,
-              })),
-              ...topics
-                .filter((t) => t.mistakeNotes?.trim())
-                .map((t) => ({
-                  id: `topic-${t.id}`,
-                  date: 'Topic Note',
-                  title: t.title,
-                  subtitle: t.track.toUpperCase(),
-                  note: t.mistakeNotes!.trim(),
-                })),
-            ].sort((a, b) => b.date.localeCompare(a.date));
-
-            if (combined.length === 0) {
-              return (
-                <Card className="tone-cream p-6 text-center text-xs text-[var(--text-muted)]">
-                  No mistake logs yet. Add one above or submit a reflection in Daily DSA Log.
-                </Card>
-              );
-            }
-
-            return (
-              <div className="space-y-2.5">
-                {combined.map((item) => (
-                  <Card key={item.id} className="tone-cream border-2 border-[var(--ink)] p-4 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Badge tone="peach">{item.date}</Badge>
-                        <span className="text-xs font-extrabold">{item.title}</span>
-                      </div>
-                      <Badge tone="sky">{item.subtitle}</Badge>
-                    </div>
-                    <p className="text-xs text-[var(--text-secondary)] pt-1">{item.note}</p>
-                  </Card>
-                ))}
-              </div>
-            );
-          })()}
-        </div>
       ) : tab === 'applications' ? (
         <div className="space-y-4">
           <div className="flex justify-between items-center">
@@ -482,15 +378,88 @@ export function CareerPage() {
                   </button>
                 </div>
 
-                {expandedMistakeId === topic.id && (
-                  <textarea
-                    rows={2}
-                    value={topic.mistakeNotes ?? ''}
-                    onChange={(e) => updateTopic(topic.id, { mistakeNotes: e.target.value })}
-                    placeholder="Mistakes, edge cases, or patterns to remember..."
-                    className="w-full p-2.5 rounded-xl border border-[var(--ink)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)]"
-                  />
-                )}
+                {expandedMistakeId === topic.id && (() => {
+                  const logs = [
+                    ...topicMistakeLogs
+                      .filter((l) => l.topicId === topic.id)
+                      .map((l) => ({ id: l.id, date: l.date, note: l.note })),
+                    ...dsaMistakes
+                      .filter(
+                        (d) =>
+                          d.topic.toLowerCase().includes(topic.title.toLowerCase()) ||
+                          topic.title.toLowerCase().includes(d.topic.toLowerCase()),
+                      )
+                      .map((d) => ({
+                        id: d.id,
+                        date: d.date,
+                        note: `${d.title}: ${d.mistakes}`,
+                      })),
+                  ].sort((a, b) => b.date.localeCompare(a.date));
+
+                  return (
+                    <div className="space-y-2 pt-1.5 border-t border-[var(--border-subtle)]">
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!topicMistakeDraft.trim()) return;
+                          const entry = {
+                            id: createId('tmsk'),
+                            topicId: topic.id,
+                            date: new Date().toISOString().slice(0, 10),
+                            note: topicMistakeDraft.trim(),
+                          };
+                          const next = [entry, ...topicMistakeLogs];
+                          setTopicMistakeLogs(next);
+                          localStorage.setItem(
+                            'life_edit_topic_mistake_logs',
+                            JSON.stringify(next),
+                          );
+                          setTopicMistakeDraft('');
+                          pushToast('Mistake logged!', 'mint');
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          value={topicMistakeDraft}
+                          onChange={(e) => setTopicMistakeDraft(e.target.value)}
+                          placeholder="Log today's mistake or edge case..."
+                          className="flex-1 h-8 px-2.5 rounded-lg border border-[var(--ink)] bg-[var(--bg-surface)] text-xs"
+                        />
+                        <Button type="submit" size="sm">
+                          Log
+                        </Button>
+                      </form>
+                      {logs.length === 0 && !topic.mistakeNotes ? (
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          No date-wise mistake logs yet for this topic.
+                        </p>
+                      ) : (
+                        <div className="space-y-1 max-h-40 overflow-y-auto soft-scrollbar">
+                          {logs.map((l) => (
+                            <div
+                              key={l.id}
+                              className="rounded-lg border border-[var(--ink)]/20 bg-[var(--bg-surface)]/80 px-2.5 py-1.5 text-[11px]"
+                            >
+                              <span className="font-extrabold text-[var(--primary)] mr-1.5">
+                                {l.date}
+                              </span>
+                              <span className="text-[var(--text-primary)]">{l.note}</span>
+                            </div>
+                          ))}
+                          {topic.mistakeNotes && (
+                            <div className="rounded-lg border border-[var(--ink)]/20 bg-[var(--bg-surface)]/80 px-2.5 py-1.5 text-[11px]">
+                              <span className="font-extrabold text-[var(--text-muted)] mr-1.5">
+                                Note
+                              </span>
+                              <span>{topic.mistakeNotes}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </Card>
             ))
           )}
