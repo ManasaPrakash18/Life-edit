@@ -321,9 +321,11 @@ export function AppShell() {
         {/* Top Bar */}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 h-14 border-b-2 border-[var(--border-subtle)] bg-[var(--bg-canvas)] shrink-0">
           <div className="flex items-center gap-2 md:hidden shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-[var(--primary)] text-white flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
-            </div>
+            <img
+              src="/logo.jpg"
+              alt={BRAND.name}
+              className="w-8 h-8 rounded-xl object-cover border-2 border-[var(--ink)] shrink-0"
+            />
             <span className="text-sm font-extrabold text-[var(--text-primary)]">
               {BRAND.name}
             </span>
