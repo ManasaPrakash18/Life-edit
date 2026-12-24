@@ -242,7 +242,8 @@ export function CalendarPage() {
   const [startTime, setStartTime] = React.useState('16:00');
   const [endTime, setEndTime] = React.useState('17:00');
   const [category, setCategory] = React.useState<LifeCategory | 'personal'>('career');
-  const [recurrence, setRecurrence] = React.useState<'none' | 'daily' | 'weekdays' | 'weekly'>('none');
+  const [recurrence, setRecurrence] = React.useState<'none' | 'daily' | 'weekdays' | 'weekly' | 'custom'>('none');
+  const [customDays, setCustomDays] = React.useState<string[]>([]);
 
   // Zero-duplicate merge between local Life Edit events & Google Calendar events
   const sortedEvents = React.useMemo(() => {
@@ -374,6 +375,14 @@ export function CalendarPage() {
     if (!title.trim()) return;
     const trimmed = title.trim();
     const localBefore = new Set(useLifeEditStore.getState().calendarEvents.map((x) => x.id));
+    const recurrenceValue =
+      recurrence === 'custom'
+        ? customDays.length > 0
+          ? `custom:${customDays.join(',')}`
+          : undefined
+        : recurrence !== 'none'
+          ? recurrence
+          : undefined;
     addCalendarEvent({
       title: trimmed,
       date,
@@ -381,7 +390,7 @@ export function CalendarPage() {
       endTime: endTime || null,
       category,
       status: 'confirmed',
-      ...(recurrence !== 'none' ? { recurrence } : {}),
+      ...(recurrenceValue ? { recurrence: recurrenceValue } : {}),
     });
     const newlyCreated = useLifeEditStore
       .getState()
@@ -877,7 +886,9 @@ export function CalendarPage() {
             value={recurrence}
             aria-label="Recurrence"
             onChange={(e) =>
-              setRecurrence(e.target.value as 'none' | 'daily' | 'weekdays' | 'weekly')
+              setRecurrence(
+                e.target.value as 'none' | 'daily' | 'weekdays' | 'weekly' | 'custom',
+              )
             }
             className="w-full h-10 px-3 rounded-xl border-2 border-[var(--ink)] bg-[var(--bg-surface)] text-xs font-semibold"
           >
@@ -885,7 +896,34 @@ export function CalendarPage() {
             <option value="daily">Repeats Daily</option>
             <option value="weekdays">Repeats Weekdays (Mon–Fri)</option>
             <option value="weekly">Repeats Weekly</option>
+            <option value="custom">Custom (Select Days)</option>
           </select>
+          {recurrence === 'custom' && (
+            <div className="flex flex-wrap gap-1.5">
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => {
+                const active = customDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() =>
+                      setCustomDays((prev) =>
+                        prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
+                      )
+                    }
+                    className={cn(
+                      'px-2.5 py-1 rounded-lg border-2 border-[var(--ink)] text-[11px] font-extrabold cursor-pointer transition',
+                      active
+                        ? 'bg-[var(--primary)] text-[var(--primary-contrast)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)]',
+                    )}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {googleConnected && (
             <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
               <input
